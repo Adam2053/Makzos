@@ -637,16 +637,17 @@ export function Conveyor() {
         b.camera.lookAt(tx, 0, tz);
         b.camera.updateMatrixWorld();
       };
-      const [mTop, mBot, mLeft] = wide ? [0.16, 0.04, 0.05] : [0.06, 0.05, 0.04];
+      // Phones: the loop centred between the top and bottom of the card, the same space above and below.
+      const [mTop, mBot, mLeft] = wide ? [0.16, 0.04, 0.05] : [0.06, 0.06, 0.04];
       for (let k = 0; k < 60; k++) {
         place();
         // The far edge (with a bag standing on it) and the near edge.
         const top = Math.max(ndc(L + rad, 0, T - edge).y, ndc(L + rad + 20, LIE_H + 4, T).y);
         const bot = ndc(L + rad, 0, B + edge).y;
         const want = 2 - mTop - mBot, span = top - bot;
+        const left = Math.min(ndc(L - edge, 0, B - rad).x, ndc(L - edge, 0, T + rad).x, ndc(L - MW / 2, MH, -ML / 2).x, ndc(L - MW / 2, 0, ML / 2).x, ndc(L - MW / 2, MH, ML / 2).x);
         dist *= 1 + (span / want - 1) * 0.6;
         tz -= ((top + bot) / 2 - (mBot - mTop) / 2) * (D / Math.max(span, 0.1)) * 0.35;
-        const left = Math.min(ndc(L - edge, 0, B - rad).x, ndc(L - edge, 0, T + rad).x, ndc(L - MW / 2, MH, -ML / 2).x, ndc(L - MW / 2, 0, ML / 2).x, ndc(L - MW / 2, MH, ML / 2).x);
         tx += (left - (-1 + mLeft)) * dist * halfV * aspect * 0.45;
       }
       place();
@@ -666,13 +667,19 @@ export function Conveyor() {
       Object.assign(b.sun.shadow.camera, { left: -span, right: span, top: span, bottom: -span, near: 20, far: 500 });
       b.sun.shadow.camera.updateProjectionMatrix();
 
-      // The plates: evenly spaced, the ones past the roaster already packed.
+      // The plates: evenly spaced, the ones past the roaster already packed. Flavours run in
+      // order from the front plate back, counted from the hidden swap point, so the one place
+      // the cycle restarts is off the frame (the plate count rarely divides by the flavours).
       items.forEach(b.dropItem);
       const n = Math.max(4, Math.round(loop.len / PITCH)), pitch = loop.len / n;
       const packedSpan = mod(loop.rightMid - loop.leftMid, loop.len);
+      const ahead = (s: number) => mod(s - loop!.rightMid, loop!.len); // larger: further along since the swap
+      const order = Array.from({ length: n }, (_, i) => i).sort((a, c) => ahead(c * pitch + travel) - ahead(a * pitch + travel));
+      const rank = new Array<number>(n);
+      order.forEach((i, r) => { rank[i] = r; });
       items = Array.from({ length: n }, (_, i) => {
         const s0 = i * pitch, s = mod(s0 + travel, loop!.len);
-        return b.newItem(s0, mod(-i, FLAVOURS.length), mod(s - loop!.leftMid, loop!.len) < packedSpan);
+        return b.newItem(s0, rank[i] % FLAVOURS.length, mod(s - loop!.leftMid, loop!.len) < packedSpan);
       });
 
       // Hand the hollow's screen box to CSS, for the copy: right of the roaster, below the far
@@ -698,14 +705,15 @@ export function Conveyor() {
       clock += dt * Math.min(1, speed / SPEED);
       b.placeSlats(loop, travel);
 
-      for (const it of items) {
+      for (const [i, it] of items.entries()) {
         const s = mod(it.s0 + travel, loop.len);
         if (crossed(it.s, s, loop.leftMid, loop.len) && !it.pack) {
           it.pack = true; b.restyle(it); pulse = 1; pop();
         }
         if (crossed(it.s, s, loop.rightMid, loop.len) && it.pack) {
-          // Off the frame: the next flavour in the run takes this plate.
-          it.pack = false; it.flavour = mod(it.flavour + items.length, FLAVOURS.length); b.restyle(it);
+          // Off the frame: this plate takes the flavour after the plate just ahead of it (higher
+          // s0, wrapping), which went through here a moment ago. Neighbours never match.
+          it.pack = false; it.flavour = mod(items[(i + 1) % items.length].flavour + 1, FLAVOURS.length); b.restyle(it);
         }
         it.s = s;
         loop.at(s, at);
@@ -799,8 +807,12 @@ export function Conveyor() {
     <section ref={root} className={styles.line} aria-labelledby="line-title">
       <div ref={stage} className={styles.stage} />
       <header className={styles.copy}>
-        <p className={`${ui.label} ${styles.eyebrow}`}>On the line</p>
-        <h2 id="line-title" className={`${ui.display} ${styles.title}`}>The dish goes in. <span>The bag comes out.</span></h2>
+        <p className={`${ui.label} ${styles.eyebrow}`}>Our story</p>
+        <h1 id="line-title" className={`${ui.display} ${styles.title}`}>
+          {/* Phones set the short line, two lines in the loop's hollow between the belts. */}
+          <span className={styles.long}>The dish goes in. <span className={styles.out}>The bag comes out.</span></span>
+          <span className={styles.short}>Dish in. <span className={styles.out}>Bag out.</span></span>
+        </h1>
         <p className={styles.lede}>
           Every flavour starts with the dish it&rsquo;s built around: the pepper of a rasam, the curry leaves of a tadka,
           the jaggery and tang of a tamarind chutney. Roasted with our makhana, seasoned, sealed. Tap a plate to meet the flavour.

@@ -1,6 +1,6 @@
 import { permanentRedirect } from "next/navigation";
 
-/** How we roast is now part of the story page's flow (review notes): old links land on its section. */
+/** How we roast was folded into the story page, then cut; its conveyor opens that page now. Old links land there. */
 export default function HowWeRoast() {
-  permanentRedirect("/about#how-we-roast");
+  permanentRedirect("/about");
 }

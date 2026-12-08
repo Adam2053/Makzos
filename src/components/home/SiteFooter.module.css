@@ -20,3 +20,6 @@
 @media (max-width: 520px) {
   .columns { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+
+/* Room under the last line for the bag pill pinned to the bottom of the screen. */
+:global(html[data-bag-pill]) .footer { padding-bottom: 72px; }

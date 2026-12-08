@@ -13,7 +13,8 @@
 }
 .eyebrow { font-size: 1rem; }
 .title { font-size: clamp(3rem, 1.4rem + 4vw, 6.5rem); line-height: .9; max-width: 9em; }
-.title span { display: block; color: var(--white); }
+.out { display: block; color: var(--white); }
+.short { display: none; }
 .lede { max-width: 34em; font-size: var(--t-lede); line-height: 1.5; color: rgb(0 0 0 / .74); }
 
 .tag {
@@ -25,8 +26,19 @@
 .tag b { font-family: var(--label); font-size: 1.25rem; text-transform: uppercase; letter-spacing: .02em; }
 .tag span { font-size: .8125rem; opacity: .8; }
 
+/*
+ * Phones: the scene alone, with the eyebrow and a short two-line title in its
+ * hollow (right of the roaster, between the belts). No paragraph here.
+ */
 @media (max-width: 899px) {
-  .line { height: auto; display: flex; flex-direction: column-reverse; }
-  .copy { position: static; width: auto; height: auto; padding: clamp(48px, 10vw, 72px) var(--gutter) 0; }
+  .line { height: auto; }
   .stage { position: relative; inset: auto; aspect-ratio: 4 / 5; max-height: 820px; }
+  .copy { gap: 10px; padding-inline: 14px 4px; }
+  .eyebrow { font-size: clamp(1.0625rem, calc(var(--hw, 200px) / 11), 1.5rem); }
+  .title { font-size: clamp(2rem, calc((var(--hw, 200px) - 18px) / 4.1), 5.5rem); line-height: .88; max-width: none; white-space: nowrap; }
+  .lede { display: none; }
+  .long { display: none; }
+  .short { display: block; }
 }
+/* Square at the foot, so the line runs straight on into the belief below. */
+.line { border-radius: clamp(28px, 4vw, 56px) clamp(28px, 4vw, 56px) 0 0; }

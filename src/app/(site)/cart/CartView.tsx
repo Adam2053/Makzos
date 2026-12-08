@@ -44,7 +44,7 @@ export function CartView() {
             <Link href="/build-a-box" className={ui.btnLine}>Build a box</Link>
           </div>
         </section>
-        <Products layout="rail" title="Start here." />
+        <Products layout="rail" title="Start here." pill={false} />
       </>
     );
   }
@@ -79,7 +79,7 @@ export function CartView() {
           <p className={styles.pay}>UPI, cards, net banking or cash on delivery. Delivery is confirmed at checkout.</p>
         </aside>
       </section>
-      {others.length > 0 && <Products layout="rail" ids={others} title="Not in your bag yet." />}
+      {others.length > 0 && <Products layout="rail" ids={others} title="Not in your bag yet." pill={false} />}
     </>
   );
 }

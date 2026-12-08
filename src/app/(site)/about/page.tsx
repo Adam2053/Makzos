@@ -5,7 +5,7 @@ import { FLAVOURS, byId } from "@/lib/products";
 import { LAB_TESTS } from "@/lib/nutrition";
 import { CLAIMS } from "@/components/home/About";
 import { Community } from "@/components/home/Community";
-import { Belief, Roast, StoryHero } from "./Story";
+import { Belief } from "./Story";
 import { Conveyor } from "./Conveyor";
 import { NameBuild } from "./NameBuild";
 import ui from "@/components/home/ui.module.css";
@@ -17,23 +17,21 @@ export const metadata: Metadata = {
 };
 
 /**
- * Our story and how we roast, merged into one flow (review notes): what we believe, what the
- * name means, the process from the pond to the pouch, the promise, the dishes. It says what the
- * brand guide says and no more: no invented history, heritage or places (p.7, p.26).
+ * Our story in one flow: the line (dish in, bag out), what we believe, what the name means, the
+ * promise, the dishes. It says what the brand guide says and no more: no invented history,
+ * heritage or places (p.7, p.26).
  */
 export default function AboutPage() {
   const band = byId("chettinadu");
   return (
     <>
-      <StoryHero />
-      <Belief />
+      {/* The opening: the line itself, dish in, bag out. */}
       <Conveyor />
+      <Belief />
 
       <section className={styles.name} aria-labelledby="name-title">
         <NameBuild />
       </section>
-
-      <Roast />
 
       <section className={styles.band} aria-labelledby="band-title">
         <figure className={styles.bandPhoto}>

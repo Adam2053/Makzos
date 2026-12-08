@@ -47,6 +47,15 @@ export type Flavour = {
   hover?: { src: string; width: number; height: number; w: number; dx: number; dy: number; /** How far the pack and the shot step back together when the card opens (default .9), for a shot that needs more room around the pack. */ scale?: number; /** How far up the card the pack rises (default -30%), for a shot that needs the room above it. */ lift?: number; /** The pack turns to this angle as it fades, to meet a shot whose pack is tilted. */ tilt?: number; /** The pack and the shot lean this far together as the card opens, so the shot sits tilted. */ lean?: number };
 };
 
+/*
+ * Every flavour's card hover: its pack, open and empty, leaning 18.25° (makzosassets/all hover
+ * packet/, via scripts/prep-hover-packs.mjs). The six renders share one camera, so one set of
+ * numbers places them all: sized and placed so the shot's MAKZO'S lands on the real pack's, and the
+ * pack tips over into it. The makhana float out of its mouth as separate pieces (lib/ingredients).
+ * It rises a little less than the default, so the makhana have room above it.
+ */
+const openShot = (id: string) => ({ src: `/brand/scenes/open/${id}.webp`, width: 625, height: 760, w: 92.6, dx: -1.56, dy: 2.73, tilt: 18.25, lift: -23 });
+
 export const FLAVOURS: Flavour[] = [
   {
     id: "rasam",
@@ -61,10 +70,8 @@ export const FLAVOURS: Flavour[] = [
     field: "#9B1F21",
     ink: "#ffffff",
     pack: "/brand/packs/rasam-3d.webp",
+    hover: openShot("rasam"),
     open: { src: "/brand/scenes/rasam-open-scene.webp", width: 1600, height: 900 },
-    // The open pack with makhana bursting out of its mouth. Sized and placed so the pack in it
-    // lands on the real pack: the same packet, opened, at the same size. It leans a little as it opens.
-    hover: { src: "/brand/scenes/rasam-burst.webp", width: 567, height: 825, w: 85.6, dx: 10.9, dy: -15.7, lift: -20, lean: 16 },
     dish: { src: "/brand/dishes/rasam.webp", width: 1402, height: 1122, spot: [0.55, 0.74] },
   },
   {
@@ -80,6 +87,7 @@ export const FLAVOURS: Flavour[] = [
     field: "#CD5D27",
     ink: "#000000",
     pack: "/brand/packs/sweet-tamarind-3d.webp",
+    hover: openShot("sweet-tamarind"),
     dish: { src: "/brand/dishes/sweet-tamarind.webp", width: 1390, height: 1132, spot: [0.74, 0.24] },
   },
   {
@@ -95,6 +103,7 @@ export const FLAVOURS: Flavour[] = [
     field: "#F8F6B9",
     ink: "#000000",
     pack: "/brand/packs/mac-cheese-3d.webp",
+    hover: openShot("mac-cheese"),
     dish: { src: "/brand/dishes/mac-cheese.webp", width: 1920, height: 1440, spot: [0.52, 0.66] },
   },
   // Tiramisu is off the site for now. Uncomment to bring it back everywhere.
@@ -126,6 +135,7 @@ export const FLAVOURS: Flavour[] = [
     field: "#24633A",
     ink: "#ffffff",
     pack: "/brand/packs/curry-leaves-3d.webp",
+    hover: openShot("curry-leaves"),
     dish: { src: "/brand/dishes/curry-leaves.webp", width: 1448, height: 1086, spot: [0.7, 0.26] },
   },
   {
@@ -141,6 +151,7 @@ export const FLAVOURS: Flavour[] = [
     field: "#2E1C11",
     ink: "#ffffff",
     pack: "/brand/packs/chettinadu-3d.webp",
+    hover: openShot("chettinadu"),
     dish: { src: "/brand/dishes/chettinadu.webp", width: 1920, height: 1439, spot: [0.75, 0.58] },
   },
   {
@@ -156,6 +167,7 @@ export const FLAVOURS: Flavour[] = [
     field: "#511348",
     ink: "#ffffff",
     pack: "/brand/packs/thai-chilli-3d.webp",
+    hover: openShot("thai-chilli"),
     dish: { src: "/brand/dishes/thai-chilli.webp", width: 1620, height: 1220, spot: [0.46, 0.68] },
   },
 ];

@@ -26,6 +26,9 @@ const WHO = [
 
 type Taste = (typeof TASTES)[number];
 
+/** Who sits on the band at each step, in the guide's black-and-white-on-Paprika treatment. */
+const ART = { 1: "woman", 2: "child", 3: "man" } as const;
+
 /**
  * Two questions to a recommendation, brought over from version 2 into the white page as a short
  * Paprika band: the title and progress on the left, the question on the right (stacked on a
@@ -47,6 +50,8 @@ export function Finder() {
     () => {
       if (!window.matchMedia(MOTION_OK).matches || !stage.current) return;
       gsap.fromTo(stage.current.querySelectorAll("[data-deal]"), { autoAlpha: 0, y: 12 }, { autoAlpha: 1, y: 0, duration: 0.45, stagger: 0.04, ease: EASE });
+      // A new character hops up onto the band with each step.
+      gsap.fromTo(`.${styles.art}`, { autoAlpha: 0, yPercent: 18, scale: 0.85, rotation: -6 }, { autoAlpha: 1, yPercent: 0, scale: 1, rotation: 0, duration: 0.6, ease: "back.out(2.2)" });
     },
     { scope: root, dependencies: [step] },
   );
@@ -63,6 +68,8 @@ export function Finder() {
   return (
     <section id="finder" ref={root} className={styles.section} aria-labelledby="finder-title">
       <div className={`${ui.shell} ${styles.room}`}>
+        {/* eslint-disable-next-line @next/next/no-img-element -- flat SVG art, nothing for next/image to do */}
+        <img key={step} src={`/brand/illustrations/${ART[step]}-mono.svg`} alt="" aria-hidden="true" className={styles.art} />
         <header className={styles.head}>
           <h2 id="finder-title" className={`${ui.display} ${styles.title}`}>Find your flavour in two taps.</h2>
           <ol className={styles.steps} aria-label="Progress">
@@ -82,7 +89,7 @@ export function Finder() {
                 {TASTES.map((t) => (
                   <button key={t.id} type="button" className={styles.option} data-deal onClick={() => setTaste(t)}>
                     <span className={styles.optionPacks} aria-hidden="true">
-                      {t.picks.map((id) => <PackThumb key={id} id={id} size={26} />)}
+                      {t.picks.map((id) => <PackThumb key={id} id={id} size={38} />)}
                     </span>
                     {t.label}
                   </button>
@@ -111,14 +118,14 @@ export function Finder() {
               {who === "me" ? (
                 // The match up front, the one to try next tucked behind it: the pair "Add with" buys.
                 <div ref={shot} className={styles.resultPair} data-deal>
-                  <span className={styles.pairNext}><Pack id={next.id} sizes="(max-width: 760px) 80px, 120px" alt={`${next.name}, to try next`} /></span>
-                  <span className={styles.pairLead}><Pack id={lead.id} sizes="(max-width: 760px) 100px, 150px" /></span>
+                  <span className={styles.pairNext}><Pack id={next.id} sizes="(max-width: 760px) 80px, 160px" alt={`${next.name}, to try next`} /></span>
+                  <span className={styles.pairLead}><Pack id={lead.id} sizes="(max-width: 760px) 100px, 200px" /></span>
                 </div>
               ) : (
                 <div ref={shot} className={styles.resultFan} data-deal>
                   {box.map((id, i) => (
                     <span key={id} className={styles.fanSlot} style={{ "--i": i } as React.CSSProperties}>
-                      <Pack id={id} sizes="80px" alt={byId(id).name} />
+                      <Pack id={id} sizes="(max-width: 760px) 80px, 120px" alt={byId(id).name} />
                     </span>
                   ))}
                 </div>

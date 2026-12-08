@@ -24,7 +24,7 @@ export function ShopView() {
   const toggle = (t: Taste) => setTastes((x) => (x.includes(t) ? x.filter((y) => y !== t) : [...x, t]));
 
   return (
-    <Products layout="grid" title="Every flavour." quietHead ids={list.map((f) => f.id)}>
+    <Products layout="grid" title="Shop all flavours." as="h1" quietHead ids={list.map((f) => f.id)}>
       <div className={styles.bar}>
         <div className={styles.chips} role="group" aria-label="Filter by taste">
           <button type="button" className={styles.chip} aria-pressed={tastes.length === 0} onClick={() => setTastes([])}>All</button>

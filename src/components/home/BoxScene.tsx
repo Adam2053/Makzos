@@ -14,26 +14,36 @@ import { spiceDataUri } from "./spicePattern";
  * board, Paprika sides, kraft inside, the wordmark on the front and the spice band across the
  * lid. The lid is hinged at the back with a tuck lip and two white rounded ears.
  *
- * The packs stand in it like a deck of cards, the first pick at the back; a new one drops in,
- * hovering lifts one, tapping takes it out. pack() lays the deck down flat, swings the lid shut,
- * stamps the seal, then hands a picture of the closed box to `fly` (the cart flies it into the
- * bag) and, once `done` has emptied the picks, slides a fresh open box in.
+ * Seen straight from the front, the 3D pack renders face you on display, like a shop box: the
+ * first four picks stand side by side along the front, the next three step up behind them on a
+ * kraft riser, each in the gap between two below. A new one drops in, hovering lifts one,
+ * tapping takes it out. pack() lays them down flat, swings the lid shut, stamps the seal, then
+ * hands a picture of the closed box to `fly` (the cart flies it into the bag) and, once `done`
+ * has emptied the picks, slides a fresh open box in.
  *
- * Units are the old CSS box's (cqw of a 100-wide stage): 36 wide, 52 deep, 21 tall.
+ * Units: the box is 69 wide, 30 deep, 13 tall; a pack is 16 wide.
  */
 export type BoxSceneHandle = { pack: (fly: (snapshot: HTMLElement) => void, done: () => void) => void };
 
-const W = 36, D = 52, H = 21, T = 0.6;
-const PH = 37, PW = PH * (960 / 1414);
+const W = 69, D = 30, H = 13, T = 0.6;
+const PW = 16, PH = PW * (1414 / 960);
 const LID_OPEN = THREE.MathUtils.degToRad(-104);
-const PUFF = 1.15;
+const PUFF = 0.95;
 const LEAN = THREE.MathUtils.degToRad(-9);
-const slotZ = (i: number) => -19 + i * 6.2;
-
+/** The front row holds this many; the rest go up a step. */
+const ROW = 4;
+const STEP = PW + 0.35;
+/** The riser at the back the upper row stands on. */
+const RISE = 9, RISE_FRONT = 1;
+const Z_FRONT = D / 2 - T - 1.9, Z_BACK = RISE_FRONT - 2.2;
+/** Where pick i stands (in the deck, whose origin is the box floor): 4 across, then 3 in the gaps above. */
+const slot = (i: number) => i < ROW
+  ? { x: (i - (ROW - 1) / 2) * STEP, y: 0, z: Z_FRONT }
+  : { x: (i - ROW - (ROW - 2) / 2) * STEP, y: RISE, z: Z_BACK };
 
 type Built = {
   renderer: THREE.WebGLRenderer; scene: THREE.Scene; camera: THREE.PerspectiveCamera;
-  root: THREE.Group; lid: THREE.Group; deck: THREE.Group; seal: THREE.Mesh;
+  root: THREE.Group; lid: THREE.Group; deck: THREE.Group; riser: THREE.Group; seal: THREE.Mesh;
   drawFront: (label: string) => void; dispose: () => void;
 };
 
@@ -132,9 +142,9 @@ function build(host: HTMLElement, fonts: { label: string; play: string }): Built
 
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(22, 1, 10, 1000);
-  // From the front right and a little above, as the CSS box was turned.
-  const az = THREE.MathUtils.degToRad(34), el = THREE.MathUtils.degToRad(22), dist = 300;
-  const target = new THREE.Vector3(0, 30, -8);
+  // Straight on from the front, a little above, so the packs read like a shop display.
+  const az = 0, el = THREE.MathUtils.degToRad(20), dist = 210;
+  const target = new THREE.Vector3(0, 17, 0);
   camera.position.set(target.x + dist * Math.sin(az) * Math.cos(el), target.y + dist * Math.sin(el), target.z + dist * Math.cos(az) * Math.cos(el));
   camera.lookAt(target);
 
@@ -179,18 +189,20 @@ function build(host: HTMLElement, fonts: { label: string; play: string }): Built
   let logo: HTMLImageElement | null = null, spice: HTMLImageElement | null = null, seed: HTMLImageElement | null = null;
   let label = "Your box";
 
-  const front = canvasTexture(1024, Math.round(1024 * H / W), (c) => {
+  // A long, low front: the wordmark is sized by the panel's height, not its width.
+  const front = canvasTexture(2048, Math.round(2048 * H / W), (c) => {
     const { width: cw, height: ch } = c.canvas;
     const g = c.createLinearGradient(0, 0, 0, ch); g.addColorStop(0, "#ffffff"); g.addColorStop(1, "#ecebe7");
     c.fillStyle = g; c.fillRect(0, 0, cw, ch);
-    if (logo) { const lw = cw * 0.64, lh = lw * (logo.height / logo.width); c.drawImage(logo, (cw - lw) / 2, ch * 0.36 - lh / 2, lw, lh); }
+    const lh = ch * 0.4, lw = logo ? lh * (logo.width / logo.height) : lh * 4;
+    if (logo) c.drawImage(logo, (cw - lw) / 2, ch * 0.4 - lh / 2, lw, lh);
     c.fillStyle = "#b8351a"; c.textAlign = "center"; c.textBaseline = "middle";
-    c.font = `${Math.round(ch * 0.064)}px ${fonts.label}`;
-    spacedText(c, "ROASTED MAKHANA", cw / 2, ch * 0.62, ch * 0.024);
-    // The count, on a black tag in the top corner.
-    c.save(); c.translate(cw * 0.86, ch * 0.12); c.rotate(THREE.MathUtils.degToRad(5));
-    c.font = `${Math.round(ch * 0.07)}px ${fonts.play}`;
-    const tw = c.measureText(label).width + ch * 0.08, th = ch * 0.11;
+    c.font = `${Math.round(ch * 0.1)}px ${fonts.label}`;
+    spacedText(c, "ROASTED MAKHANA", cw / 2, ch * 0.77, ch * 0.04);
+    // The count, on a black tag off the wordmark's top corner.
+    c.save(); c.translate(cw / 2 + lw / 2 + ch * 0.12, ch * 0.2); c.rotate(THREE.MathUtils.degToRad(5));
+    c.font = `${Math.round(ch * 0.1)}px ${fonts.play}`;
+    const tw = c.measureText(label).width + ch * 0.12, th = ch * 0.16;
     c.fillStyle = "#181818"; c.beginPath(); c.roundRect(-tw / 2, -th / 2, tw, th, th / 2); c.fill();
     c.fillStyle = "#fff"; c.fillText(label, 0, ch * 0.004);
     c.restore();
@@ -250,12 +262,12 @@ function build(host: HTMLElement, fonts: { label: string; play: string }): Built
   board(W - 2 * T, T, D - 2 * T, [kraft, kraft, kraftFloor, kraft, kraft, kraft], 0, T / 2, 0);
 
   // Contact shadow: the soft dark where the box sits on the table, which a shadow map can't give.
-  const contact = document.createElement("canvas"); contact.width = 256; contact.height = 320;
+  const contact = document.createElement("canvas"); contact.width = 320; contact.height = 256;
   const cx = contact.getContext("2d")!;
   cx.shadowColor = "rgba(0,0,0,.55)"; cx.shadowBlur = 28; cx.shadowOffsetX = 1000;
-  cx.fillStyle = "#000"; cx.fillRect(40 - 1000, 40, 176, 240);
+  cx.fillStyle = "#000"; cx.fillRect(40 - 1000, 40, 240, 176);
   const contactTex = tex(new THREE.CanvasTexture(contact));
-  const contactMesh = new THREE.Mesh(new THREE.PlaneGeometry(W * 1.45, D * 1.33), new THREE.MeshBasicMaterial({ map: contactTex, transparent: true, depthWrite: false, opacity: 0.7 }));
+  const contactMesh = new THREE.Mesh(new THREE.PlaneGeometry(W * 1.33, D * 1.45),new THREE.MeshBasicMaterial({ map: contactTex, transparent: true, depthWrite: false, opacity: 0.7 }));
   disposables.push(contactMesh.geometry, contactMesh.material as THREE.Material);
   contactMesh.rotation.x = -Math.PI / 2;
   contactMesh.position.y = 0.03;
@@ -264,7 +276,7 @@ function build(host: HTMLElement, fonts: { label: string; play: string }): Built
 
   const seal = new THREE.Mesh(new THREE.CircleGeometry(4.7, 48), new THREE.MeshPhysicalMaterial({ map: sealTex.tex, transparent: true, roughness: 0.45, clearcoat: 0.8, clearcoatRoughness: 0.25 }));
   disposables.push(seal.geometry, seal.material as THREE.Material);
-  seal.position.set(W / 2 - 6.5, 5.8, D / 2 + 0.08);
+  seal.position.set(W / 2 - 8, H / 2, D / 2 + 0.08);
   seal.rotation.z = THREE.MathUtils.degToRad(-10);
   seal.visible = false;
   root.add(seal);
@@ -292,12 +304,19 @@ function build(host: HTMLElement, fonts: { label: string; play: string }): Built
     lid.add(m);
   }
 
+  // The riser: a kraft step across the back half, the upper row's shelf. It folds flat when the box is packed.
+  const riser = new THREE.Group();
+  riser.position.y = T;
+  root.add(riser);
+  const rz0 = -D / 2 + T, rd = RISE_FRONT - rz0;
+  board(W - 2 * T - 0.1, RISE, rd, [kraftWall, kraftWall, kraft, kraft, kraftWall, kraft], 0, RISE / 2, rz0 + rd / 2, riser);
+
   const deck = new THREE.Group();
   deck.position.y = T;
   root.add(deck);
 
   return {
-    renderer, scene, camera, root, lid, deck, seal,
+    renderer, scene, camera, root, lid, deck, riser, seal,
     drawFront: (l) => { label = l; front.redraw(); },
     dispose: () => { disposables.forEach((d) => d.dispose()); renderer.dispose(); renderer.domElement.remove(); },
   };
@@ -398,11 +417,11 @@ export function BoxScene({ picks, onDrop, locked, label, ref }: {
     if (!b) return;
     const prev = packs.current;
     const motion = window.matchMedia(MOTION_OK).matches;
-    const place = (g: THREE.Group, i: number) => { g.position.set(0, 0, slotZ(i)); g.rotation.x = LEAN; };
+    const place = (g: THREE.Group, i: number) => { const s = slot(i); g.position.set(s.x, s.y, s.z); g.rotation.x = LEAN; };
     const dropIn = (g: THREE.Group, delay = 0) => {
       const m = g.children[0] as THREE.Mesh, mt = m.material as THREE.MeshStandardMaterial;
       if (!motion) return;
-      gsap.fromTo(m.position, { y: PH / 2 + 46 }, { y: PH / 2, duration: 0.55, delay, ease: "back.out(1.3)" });
+      gsap.fromTo(m.position, { y: PH / 2 + 40 },{ y: PH / 2, duration: 0.55, delay, ease: "back.out(1.3)" });
       gsap.fromTo(mt, { opacity: 0 }, { opacity: 1, duration: 0.25, delay });
     };
     const same = (n: number) => prev.slice(0, n).every((p, i) => p.id === picks[i]);
@@ -414,13 +433,13 @@ export function BoxScene({ picks, onDrop, locked, label, ref }: {
         prev.push({ id, g });
       });
     } else if (picks.length === prev.length - 1) {
-      // One taken out: it goes, the ones in front slide back a slot.
+      // One taken out: it goes, the ones after it shift along a slot (down from the step, if need be).
       let gone = picks.findIndex((id, i) => id !== prev[i].id);
       if (gone < 0) gone = prev.length - 1;
       const [p] = prev.splice(gone, 1);
       gsap.killTweensOf(p.g.children[0].position);
       b.deck.remove(p.g); disposePack(p.g);
-      prev.forEach((q, i) => gsap.to(q.g.position, { z: slotZ(i), duration: motion ? 0.35 : 0, ease: "power2.out" }));
+      prev.forEach((q, i) => gsap.to(q.g.position, { ...slot(i), duration: motion ? 0.35 : 0, ease: "power2.out" }));
     } else {
       // Anything else (a combo, a fresh box): start the deck over.
       prev.forEach((p) => { gsap.killTweensOf([p.g.position, p.g.rotation, p.g.children[0].position]); b.deck.remove(p.g); disposePack(p.g); });
@@ -437,10 +456,13 @@ export function BoxScene({ picks, onDrop, locked, label, ref }: {
       const deck = packs.current;
       deck.forEach((p) => gsap.to(p.g.children[0].position, { y: PH / 2, duration: 0.2 }));
       const tl = gsap.timeline();
-      // The deck lies down flat, back pack first, each landing on the last.
+      // The riser folds flat and the packs lie down where they stand: the front row on the floor,
+      // the upper row on top of it, each across the two below.
+      tl.to(b.riser.scale, { y: 0.02, duration: 0.3, ease: "power2.in" }, 0);
       deck.forEach((p, i) => {
+        const layer = i < ROW ? 0 : 1;
         tl.to(p.g.rotation, { x: -Math.PI / 2, duration: 0.42, ease: "power2.inOut" }, i * 0.07)
-          .to(p.g.position, { z: PH / 2, y: PUFF + 0.1 + i * PUFF * 2.05, duration: 0.42, ease: "power2.inOut" }, i * 0.07);
+          .to(p.g.position, { z: PH / 2, y: PUFF + 0.1 + layer * PUFF * 2.05, duration: 0.42, ease: "power2.inOut" }, i * 0.07);
       });
       tl
         // The lid swings over on its hinge: up off the back, a breath at the top, then down.
@@ -473,6 +495,7 @@ export function BoxScene({ picks, onDrop, locked, label, ref }: {
         .call(() => {
           done();
           b.lid.rotation.x = LID_OPEN;
+          b.riser.scale.y = 1;
           b.seal.visible = false;
           b.root.position.y = -10;
           gsap.to(b.root.position, { y: 0, duration: 0.5, ease: "power3.out" });

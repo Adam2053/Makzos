@@ -38,7 +38,7 @@ export default async function ProductPage({ params }: PageProps<"/products/[slug
       <Recipes id={f.id} />
       <ProductReviews id={f.id} />
       <ProductFaq id={f.id} />
-      <Products layout="rail" ids={FLAVOURS.filter((x) => x.id !== f.id).map((x) => x.id)} title="More to try." />
+      <Products layout="rail" ids={FLAVOURS.filter((x) => x.id !== f.id).map((x) => x.id)} title="More to try." pill="wide" />
     </>
   );
 }

@@ -90,7 +90,7 @@
  */
 .pop img, .pop svg { display: block; width: 100%; height: auto; filter: drop-shadow(0 6px 6px rgb(0 0 0 / .2)); user-select: none; animation: float 3.6s ease-in-out infinite paused; will-change: translate, rotate; }
 .pop[data-at="1"] > * { animation-duration: 4.4s; animation-delay: -1.3s; }
-.item:is(:hover, :focus-within, [data-active]) .pop > * { animation-play-state: running; }
+.item:is(:not([data-tap]):is(:hover, :focus-within), [data-active]) .pop > * { animation-play-state: running; }
 @keyframes float {
   0%, 100% { translate: 0 0; rotate: 0deg; }
   50% { translate: 0 -1.6cqw; rotate: 3deg; }
@@ -115,9 +115,48 @@
   will-change: opacity, scale, rotate;
 }
 .swap img { display: block; width: 100%; height: auto; user-select: none; }
+
+/*
+ * Round a hover shot: makhana burst out of the open pack's mouth. Closed, each waits small and
+ * hidden in the mouth (--x0, --y0); opening, they fly out to their spots one after another (--i),
+ * a quick throw that settles, then each bobs out of the mouth and back, turning, on its own
+ * period for as long as the card stays open (lib/ingredients picks --fd, --fl, --fx/--fy and --fs
+ * at random, per piece). Closing, they drop back into the mouth as they fade.
+ * They sit between the shot and a second copy of it cut down to its front panel (.front, clipped
+ * along the front lip that lib/ingredients traces), so inside the mouth the lip cuts them off and
+ * they come up out of the pack, not from behind it. The inner ones stay half inside and hold
+ * still: a piece bobbing across the lip would flicker in and out of it.
+ */
+.pop[data-burst] {
+  translate: calc(-50% + var(--x0) * var(--k)) calc(-50% + var(--y0) * var(--k)); scale: .3;
+  transition: translate var(--open) var(--glide), scale var(--open) var(--glide), opacity calc(var(--open) * .5) var(--glide);
+  will-change: translate, scale, opacity;
+}
+.item:is(:not([data-tap]):is(:hover, :focus-within), [data-active]) .pop[data-burst] {
+  translate: calc(-50% + var(--x) * var(--k)) calc(-50% + var(--y) * var(--k)); scale: 1;
+  transition: translate .75s cubic-bezier(.2, .9, .3, 1), scale .75s cubic-bezier(.2, .9, .3, 1), opacity .25s var(--glide);
+  transition-delay: calc(.2s + var(--i) * 45ms);
+}
+.pop[data-burst] > * { animation: drift var(--fd) ease-in-out var(--fl) infinite paused; }
+.pop[data-burst="inner"] > * { animation: none; }
+/*
+ * On a touch screen the open bag and its makhana take the tap too (they sit inside the picture's
+ * link), so touching any of the packet again, up past the card's top edge or on a makhana, closes
+ * the card and plays the animation back. With a mouse they stay out of the way of the hover.
+ */
+.item[data-tap][data-active] :is(.swap, .pop) { pointer-events: auto; }
+/* The front panel: everything below the top edge of the band across the front, the same in all six renders. */
+.swap.front {
+  z-index: 3;
+  clip-path: polygon(0 0, 35% 0, 35.52% .79%, 41.6% 4.74%, 48% 8.82%, 56% 12.89%, 64% 16.05%, 72% 18.42%, 80% 20.39%, 88% 22.11%, 94.4% 22.24%, 97.9% 23.03%, 100% 23.42%, 100% 100%, 0 100%);
+}
+@keyframes drift {
+  0%, 100% { translate: 0 0; rotate: 0deg; }
+  50% { translate: var(--fx) var(--fy); rotate: var(--fs); }
+}
 .item[data-swap] .stagePack .pack { transform-origin: calc(50% + var(--sx, 0cqw)) calc(50% + var(--sy, 0cqw)); transition: scale var(--open) var(--glide), rotate var(--open) var(--glide), opacity calc(var(--open) * .8) var(--glide); }
-.item[data-swap]:is(:hover, :focus-within, [data-in], [data-active]) .stagePack .pack { opacity: 0; rotate: calc(var(--st, 0deg) + var(--sr, 0deg)); }
-.item[data-swap]:is(:hover, :focus-within, [data-in], [data-active]) .swap { opacity: 1; rotate: var(--sr, 0deg); }
+.item[data-swap]:is(:not([data-tap]):is(:hover, :focus-within, [data-in]), [data-active]) .stagePack .pack { opacity: 0; rotate: calc(var(--st, 0deg) + var(--sr, 0deg)); }
+.item[data-swap]:is(:not([data-tap]):is(:hover, :focus-within, [data-in]), [data-active]) .swap { opacity: 1; rotate: var(--sr, 0deg); }
 
 /* The panel at the bottom: name and price, then Add to cart over Buy now. */
 .panel { position: absolute; left: 12px; right: 12px; bottom: 12px; z-index: 2; display: grid; gap: 10px; transition: transform var(--open) var(--glide), opacity .15s ease-out; }
@@ -129,28 +168,32 @@
 .price { flex: none; font-family: var(--play); font-size: 1.5rem; }
 .actions { display: grid; gap: 8px; }
 
-/* The open state: hovered, focused from the keyboard, or already in the bag. */
-.item:is(:hover, :focus-within, [data-in], [data-active]) .stagePack { --lift: var(--sl, -30%); }
+/*
+ * The open state: hovered, focused from the keyboard, or already in the bag; on a touch screen
+ * ([data-tap]) only the card that was tapped open ([data-active]), so a second tap can close it
+ * (a tap leaves a sticky hover and focus behind).
+ */
+.item:is(:not([data-tap]):is(:hover, :focus-within, [data-in]), [data-active]) .stagePack { --lift: var(--sl, -30%); }
 /* The pack keeps nearly its full size as it rises: only a slight step back. Its hover shot, if it has one, scales with it. */
-.item:is(:hover, :focus-within, [data-in], [data-active]) :is(.pack, .swap) { scale: var(--ss, .9); }
-.item:is(:hover, :focus-within, [data-in], [data-active]) .floor { translate: 0 30%; scale: .8; opacity: .55; }
+.item:is(:not([data-tap]):is(:hover, :focus-within, [data-in]), [data-active]) :is(.pack, .swap) { scale: var(--ss, .9); }
+.item:is(:not([data-tap]):is(:hover, :focus-within, [data-in]), [data-active]) .floor { translate: 0 30%; scale: .8; opacity: .55; }
 /* The pieces come in once the pack is on its way up. */
-.item:is(:hover, :focus-within, [data-active]) .pop { translate: calc(-50% + var(--x) * var(--k)) calc(-50% + var(--y) * var(--k)); opacity: 1; transition-delay: .14s; }
+.item:is(:not([data-tap]):is(:hover, :focus-within), [data-active]) .pop { translate: calc(-50% + var(--x) * var(--k)) calc(-50% + var(--y) * var(--k)); opacity: 1; transition-delay: .14s; }
 /* The panel waits below until the card opens: hovered, focused, in the bag, or (on touch) in front of you. */
 .panel { transform: translateY(24px); opacity: 0; pointer-events: none; }
-.item:is(:hover, :focus-within, [data-in], [data-active]) .panel { transform: none; opacity: 1; pointer-events: auto; }
+.item:is(:not([data-tap]):is(:hover, :focus-within, [data-in]), [data-active]) .panel { transform: none; opacity: 1; pointer-events: auto; }
 /* Opening: the panel waits until the pack has risen clear of it, so the words never show through the pack. Closing: it goes first. */
-.item:is(:hover, :focus-within, [data-active]) .panel { transition: transform var(--open) var(--glide) .16s, opacity .35s var(--glide) .16s; }
+.item:is(:not([data-tap]):is(:hover, :focus-within), [data-active]) .panel { transition: transform var(--open) var(--glide) .16s, opacity .35s var(--glide) .16s; }
 /*
  * Narrow cards have less room between the pack and the name under it, so there the pack steps
  * back a touch more and the pieces sit a touch closer in. Keyed to the card's own width.
  */
 @container (max-width: 270px) {
-  .item:is(:hover, :focus-within, [data-in], [data-active]) .stagePack { --lift: calc(var(--sl, -30%) - 4%); }
-  .item:is(:hover, :focus-within, [data-in], [data-active]) :is(.pack, .swap) { scale: calc(var(--ss, .9) * .867); }
+  .item:is(:not([data-tap]):is(:hover, :focus-within, [data-in]), [data-active]) .stagePack { --lift: calc(var(--sl, -30%) - 4%); }
+  .item:is(:not([data-tap]):is(:hover, :focus-within, [data-in]), [data-active]) :is(.pack, .swap) { scale: calc(var(--ss, .9) * .867); }
   .pop { --k: .9; }
 }
-@media (prefers-reduced-motion: reduce) { .stagePack, .pack, .floor, .pop, .panel, .swap, .item[data-swap] .stagePack .pack { transition: none; } .pop > * { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .stagePack, .pack, .floor, .pop, .panel, .swap, .item[data-swap] .stagePack .pack { transition: none; } .pop > *, .pop[data-burst] > * { animation: none; } .pop[data-burst], .item:is(:not([data-tap]):is(:hover, :focus-within), [data-active]) .pop[data-burst] { transition: none; } }
 
 .addBtn, .stepper, .nowBtn { display: flex; align-items: center; justify-content: center; width: 100%; height: 42px; border-radius: 999px; font-family: var(--font-text), sans-serif; font-size: .875rem; font-weight: 700; }
 .addBtn { border: 2px solid var(--paprika); background: var(--paprika); color: var(--black); transition: background-color .2s, border-color .2s, color .2s; }
@@ -167,17 +210,24 @@
 .noteSeed { width: 72px; height: auto; }
 .note p { font-family: var(--font-display), sans-serif; font-weight: 700; font-size: clamp(1.5rem, 1.2rem + .8vw, 2rem); line-height: 1.05; text-transform: lowercase; }
 
-/* The running order follows you down the section. */
+/*
+ * The bag pill: pinned to the bottom of the screen once the bag has something in it, one slim line.
+ * It slides up the first time and then stays put wherever you scroll. Below the header (40) and
+ * level with the product page's dock, which it never shares a screen with.
+ */
 .bar {
-  position: sticky; bottom: 16px; z-index: 5; display: flex; align-items: center; justify-content: space-between; gap: 16px;
-  max-width: 760px; margin: clamp(40px, 5vw, 64px) auto 0; padding: 10px 10px 10px 28px; border-radius: 999px;
-  background: var(--black); color: var(--white); box-shadow: 0 18px 40px -12px rgb(0 0 0 / .45); --focus: var(--paprika);
+  position: fixed; left: 50%; bottom: calc(14px + env(safe-area-inset-bottom)); z-index: 30;
+  display: flex; align-items: center; gap: 14px; width: max-content; max-width: calc(100% - 2 * var(--gutter));
+  height: 48px; padding: 4px 4px 4px 20px; border-radius: 999px;
+  background: var(--black); color: var(--white); box-shadow: 0 12px 32px -10px rgb(0 0 0 / .45); --focus: var(--paprika);
+  translate: -50% 0; transition: translate .35s cubic-bezier(.3, 1.2, .5, 1), visibility 0s;
 }
-/* Shown whenever the bag has bags in it; no entrance, it's simply there. */
-.bar:not([data-on]) { display: none; }
-.barText { display: grid; gap: 2px; font-size: .9375rem; line-height: 1.3; }
-.barText strong { font-size: 1.0625rem; }
-.barText span { color: #c9c9c9; }
+.bar:not([data-on]) { translate: -50% calc(100% + 32px); visibility: hidden; pointer-events: none; transition: translate .25s ease-in, visibility 0s .25s; }
+.barText { display: flex; align-items: baseline; gap: 10px; min-width: 0; margin: 0; font-family: var(--font-text), sans-serif; font-size: .875rem; line-height: 1; white-space: nowrap; }
+.barText strong { font-weight: 700; font-variant-numeric: tabular-nums; }
+.barText span { overflow: hidden; text-overflow: ellipsis; color: #b5b5b5; }
+.barBtn { min-height: 40px; margin-left: auto; padding: 0 1.125rem; font-size: .875rem; }
+@media (prefers-reduced-motion: reduce) { .bar, .bar:not([data-on]) { transition: none; } }
 
 @media (max-width: 1000px) { .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 /* On a phone the left column becomes the heading, and the cards scroll underneath it. */
@@ -194,17 +244,21 @@
   .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 56px 12px; padding-top: 48px; }
   .grid .item { border-radius: 22px; }
   /* Small cards: the pack lifts higher and smaller, so the panel has the lower half to itself. */
-  .grid .item:is(:hover, :focus-within, [data-in], [data-active]) .stagePack { --lift: calc(var(--sl, -30%) - 6%); }
-  .grid .item:is(:hover, :focus-within, [data-in], [data-active]) :is(.pack, .swap) { scale: calc(var(--ss, .9) * .78); }
+  .grid .item:is(:not([data-tap]):is(:hover, :focus-within, [data-in]), [data-active]) .stagePack { --lift: calc(var(--sl, -30%) - 6%); }
+  .grid .item:is(:not([data-tap]):is(:hover, :focus-within, [data-in]), [data-active]) :is(.pack, .swap) { scale: calc(var(--ss, .9) * .78); }
   .grid .pop { --k: .8; }
   /* A card with a hover shot rises a little higher here: the shot reaches lower than the pack alone. */
-  .grid .item[data-swap]:is(:hover, :focus-within, [data-in], [data-active]) .stagePack { --lift: calc(var(--sl, -30%) - 14%); }
+  .grid .item[data-swap]:is(:not([data-tap]):is(:hover, :focus-within, [data-in]), [data-active]) .stagePack { --lift: calc(var(--sl, -30%) - 14%); }
   .grid .panel { left: 8px; right: 8px; bottom: 8px; gap: 8px; }
   .grid .actions { gap: 6px; }
   .grid .name { font-size: 1.25rem; }
   .grid .price { font-size: 1.125rem; }
   .grid .meta { flex-direction: column; gap: 2px; }
   .grid .addBtn, .grid .stepper, .grid .nowBtn { height: 40px; font-size: .8125rem; }
-  .bar { border-radius: 28px; padding: 12px 12px 12px 20px; flex-wrap: wrap; }
-  .bar > button { flex: 1 1 100%; }
+  /* Edge to edge within the gutters on a phone, still one line. */
+  .bar { width: calc(100% - 2 * var(--gutter)); padding-left: 16px; }
 }
+/* The product page pins its own dock here. */
+@media (max-width: 860px) { .bar[data-wide] { display: none; } }
+/* Too narrow for the box hint: the count, the total and the button. */
+@media (max-width: 420px) { .barText span { display: none; } }

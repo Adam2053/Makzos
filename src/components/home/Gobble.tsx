@@ -18,7 +18,8 @@ const CRUMB = ["#ffffff", "#ea4b2b"];
  * The "Nothing artificial" break. On a black band lit by soft Paprika glows, what the usual bag
  * carries sits in white, Paprika pellets between the words; our makhana runs along it like a
  * Pac-Man, its broken-off piece working as the jaw, eating letter by letter and pellet by pellet.
- * At the end of a line it leaves by the right edge and comes back in from the left on the next.
+ * It comes in from the right and eats the top line right to left, then at the end turns down
+ * like Pac-Man in a maze, drops to the next line and eats it left to right, and so on down.
  * Full, it squashes, "Nothing artificial." rises where the words were and it hops up onto the
  * full stop; then a Paprika card under the title flips through the four things we stand by.
  * It loops for as long as the section is on screen.
@@ -52,12 +53,13 @@ export function Gobble() {
         gsap.set(goods, { autoAlpha: 0, rotationX: 0, yPercent: 0 });
         gsap.set(burst, { scale: 0, autoAlpha: 0 });
         gsap.set(glow, { opacity: 0.55, scale: 1 });
-        gsap.set(muncher, { autoAlpha: 0, x: 0, y: 0, scale: 1, scaleX: 1, scaleY: 1, transformOrigin: "0 0" });
+        // Turned about its middle while it runs; about its corner for the hop onto the full stop.
+        gsap.set(muncher, { autoAlpha: 0, x: 0, y: 0, rotation: 0, scale: 1, scaleX: 1, scaleY: 1, transformOrigin: "50% 50%" });
       };
       reset();
 
-      /** A few specks of the eaten letter's colour, thrown out of the mouth. */
-      const crumbs = (el: HTMLElement) => {
+      /** A few specks of the eaten letter's colour, thrown out of the mouth, back the way it came. */
+      const crumbs = (el: HTMLElement, dir: 1 | -1) => {
         const box = stage.getBoundingClientRect(), r = el.getBoundingClientRect();
         for (let i = 0; i < 3; i++) {
           const c = document.createElement("span");
@@ -67,7 +69,7 @@ export function Gobble() {
           c.style.top = `${r.top - box.top + r.height / 2}px`;
           stage.appendChild(c);
           gsap.timeline({ onComplete: () => c.remove() })
-            .to(c, { x: gsap.utils.random(-50, 20), y: gsap.utils.random(-60, -20), duration: 0.28, ease: "power2.out" })
+            .to(c, { x: gsap.utils.random(-50, 20) * dir, y: gsap.utils.random(-60, -20), duration: 0.28, ease: "power2.out" })
             .to(c, { y: "+=100", autoAlpha: 0, rotation: 160, duration: 0.5, ease: "power2.in" });
         }
       };
@@ -76,37 +78,64 @@ export function Gobble() {
         const box = stage.getBoundingClientRect();
         const band = section.getBoundingClientRect();
         const m = muncher.getBoundingClientRect();
-        // The mouth is the gap at the seed's upper right: put that on the item's centre.
-        const mouthX = (r: DOMRect) => r.left - box.left + r.width / 2 - m.width * 0.78;
+        // The mouth is the gap at the seed's upper right: put that on the item's centre. Facing
+        // left the seed is mirrored, so the gap sits at its upper left.
+        const mouthX = (r: DOMRect, dir: 1 | -1) => r.left - box.left + r.width / 2 - m.width * (dir > 0 ? 0.78 : 0.22);
         const mouthY = (r: DOMRect) => r.top - box.top + r.height / 2 - m.height * 0.45;
-        // The tunnel: just past the band's right edge, and just before its left one.
+        // It comes in just past the band's right edge.
         const offRight = band.right - box.left + 4;
-        const offLeft = band.left - box.left - m.width - 4;
         const speed = Math.max(box.width / 1.6, 620); // px a second: a wide line in under two seconds, a phone no slower
         const chomp = gsap.to(piece, { rotation: -32, transformOrigin: "0% 100%", duration: 0.09, ease: "power1.inOut", yoyo: true, repeat: -1, paused: true });
 
-        const tl = gsap.timeline();
-        // `at` is where the makhana is in time: each bite pops off the timeline's spine, so the run never waits for it.
-        let x = offLeft, rowTop = NaN, at = 0;
-        const run = (toX: number) => {
-          const d = Math.max(0.05, Math.abs(toX - x) / speed);
-          tl.to(muncher, { x: toX, duration: d, ease: "none" }, at);
-          x = toX; at += d;
-        };
-        tl.call(() => { chomp.play(); }, [], 0);
+        // The lines, top to bottom (pellets sit a touch lower than letters, so go by the line box, not the centre).
+        const rows: { el: HTMLElement; r: DOMRect }[][] = [];
+        let rowTop = NaN;
         items.forEach((el) => {
           const r = el.getBoundingClientRect();
-          // A new line (pellets sit a touch lower than letters, so go by the line box, not the centre).
-          if (Number.isNaN(rowTop) || r.top - rowTop > m.height * 0.5) {
-            if (!Number.isNaN(rowTop)) run(offRight);
-            rowTop = r.top;
-            x = offLeft;
-            tl.set(muncher, { x, y: mouthY(r), autoAlpha: 1 }, at);
-          }
-          run(mouthX(r));
-          tl.to(el, { scale: 0, rotation: gsap.utils.random(-40, 40), autoAlpha: 0, duration: 0.13, ease: "back.in(2)" }, at - 0.04)
-            .call(() => crumbs(el), [], at - 0.04);
+          if (Number.isNaN(rowTop) || r.top - rowTop > m.height * 0.5) { rows.push([]); rowTop = r.top; }
+          rows[rows.length - 1].push({ el, r });
         });
+
+        /** Which way it faces, Pac-Man style: mirrored to go left, turned a quarter to go down. */
+        const facing = (dir: 1 | -1) => ({ rotation: dir > 0 ? 0 : 180, scaleY: dir > 0 ? 1 : -1 });
+
+        const tl = gsap.timeline();
+        // `at` is where the makhana is in time: each bite pops off the timeline's spine, so the run never waits for it.
+        let x = offRight, y = 0, at = 0;
+        const run = (to: { x?: number; y?: number }) => {
+          const d = Math.max(0.05, Math.hypot((to.x ?? x) - x, (to.y ?? y) - y) / speed);
+          tl.to(muncher, { ...to, duration: d, ease: "none" }, at);
+          x = to.x ?? x; y = to.y ?? y; at += d;
+        };
+        const turn = (to: gsap.TweenVars) => { tl.to(muncher, { ...to, duration: 0.14, ease: "power2.out" }, at); at += 0.14; };
+        tl.call(() => { chomp.play(); }, [], 0);
+
+        // A snake down the lines: in from the right along the top one, eating right to left; at
+        // its end it turns down, drops to the next line, turns and eats along it the other way.
+        let dir: 1 | -1 = -1;
+        rows.forEach((row, k) => {
+          const order = dir > 0 ? row : [...row].reverse();
+          if (k === 0) {
+            y = mouthY(order[0].r);
+            tl.set(muncher, { x, y, autoAlpha: 1, ...facing(dir) }, at);
+          } else {
+            // Round the corner: on past the last bite, far enough out to be clear of the next line's first.
+            const next = mouthX(order[0].r, dir);
+            run({ x: dir > 0 ? Math.min(x - m.width * 0.3, next - m.width * 0.5) : Math.max(x + m.width * 0.3, next + m.width * 0.5) });
+            turn({ rotation: 90 });
+            run({ y: mouthY(order[0].r) });
+            turn(facing(dir));
+          }
+          order.forEach(({ el, r }) => {
+            run({ x: mouthX(r, dir) });
+            const d = dir;
+            tl.to(el, { scale: 0, rotation: gsap.utils.random(-40, 40), autoAlpha: 0, duration: 0.13, ease: "back.in(2)" }, at - 0.04)
+              .call(() => crumbs(el, d), [], at - 0.04);
+          });
+          if (k < rows.length - 1) dir = dir > 0 ? -1 : 1;
+        });
+        // It always finishes facing right, toward the full stop it hops onto.
+        if (dir < 0) turn(facing(1));
         tl.set({}, {}, at);
 
         // Full: the jaw shuts, a happy squash and the burst lines pop.
@@ -118,12 +147,14 @@ export function Gobble() {
           .to(glow, { opacity: 1, scale: 1.08, duration: 1.2, ease: "power2.out" }, "<")
           .fromTo(lines, { yPercent: 35, autoAlpha: 0 }, { yPercent: 0, autoAlpha: 1, duration: 0.8, stagger: 0.12, ease: "power3.out" }, "-=0.3")
           // The makhana hops up onto the full stop and hands over to the one that stays.
+          .addLabel("hop", "-=0.4")
+          .set(muncher, { transformOrigin: "0 0" }, "hop")
           .to(muncher, {
             x: () => seat.getBoundingClientRect().left - stage.getBoundingClientRect().left,
             y: () => seat.getBoundingClientRect().top - stage.getBoundingClientRect().top,
             scale: () => seat.getBoundingClientRect().width / m.width,
             duration: 0.7, ease: "back.out(1.6)",
-          }, "-=0.4")
+          }, "hop")
           .set(seat, { autoAlpha: 1 })
           .set(muncher, { autoAlpha: 0 })
           // Then the good things: the card drops in on the first, and flips over to each of the others.
