@@ -8,6 +8,7 @@ import { Community } from "@/components/home/Community";
 import { Belief } from "./Story";
 import { Conveyor } from "./Conveyor";
 import { NameBuild } from "./NameBuild";
+import { Purpose } from "./Purpose";
 import ui from "@/components/home/ui.module.css";
 import styles from "./about.module.css";
 
@@ -18,7 +19,7 @@ export const metadata: Metadata = {
 
 /**
  * Our story in one flow: the line (dish in, bag out), what we believe, what the name means, the
- * promise, the dishes. It says what the brand guide says and no more: no invented history,
+ * vision and mission, the promise, the dishes. It says what the brand guide says and no more: no invented history,
  * heritage or places (p.7, p.26).
  */
 export default function AboutPage() {
@@ -32,6 +33,9 @@ export default function AboutPage() {
       <section className={styles.name} aria-labelledby="name-title">
         <NameBuild />
       </section>
+
+      {/* Vision, mission and promise, dealt as a hand of cards. */}
+      <Purpose />
 
       <section className={styles.band} aria-labelledby="band-title">
         <figure className={styles.bandPhoto}>

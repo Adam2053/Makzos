@@ -75,20 +75,22 @@
 
 /* ---------- Phone ---------- */
 @media (max-width: 760px) {
-  .section { --art: 116px; }
-  .room { grid-template-columns: minmax(0, 1fr); gap: 18px; padding: calc(var(--art) * .4 + 10px) 16px 24px; }
-  .art { right: 12px; }
+  /* The character gets its own room, centred at the top inside the band, instead of perched on its corner. */
+  .section { --art: 136px; padding-top: clamp(24px, 6vw, 40px); }
+  .room { grid-template-columns: minmax(0, 1fr); gap: 16px; padding: 22px 16px 24px; }
+  .art { position: relative; right: auto; bottom: auto; display: block; justify-self: center; margin-bottom: -6px; }
   .optionPacks > span { --w: 26px !important; }
   .head { text-align: center; }
   .title { font-size: clamp(2rem, 1.4rem + 3vw, 2.5rem); }
   .steps { justify-content: center; margin-top: 12px; }
   .stage { min-height: 0; }
   .question { text-align: center; font-size: 1rem; }
-  /* Two up, full width: every answer is a big, easy thumb target. The odd one out spans the row. */
-  .options { display: grid; grid-template-columns: 1fr 1fr; margin-top: 12px; }
-  .option { min-height: 56px; padding: 6px 10px 6px 6px; gap: 8px; font-size: .9375rem; }
-  .option:last-child:nth-child(odd) { grid-column: 1 / -1; justify-content: center; }
-  .optionsTwo .option { justify-content: center; font-size: 1rem; }
+  /* One answer per row, full width: each a big, easy thumb target, its words on one line. */
+  .options { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; margin-top: 12px; }
+  .option { min-height: 54px; padding: 6px 18px 6px 8px; gap: 12px; font-size: 1rem; }
+  /* The two-way question stays side by side. */
+  .optionsTwo { grid-template-columns: 1fr 1fr; }
+  .optionsTwo .option { justify-content: center; padding-inline: 10px; }
   .back { align-self: center; }
   /* The packs beside the words, then the buttons full width underneath, so nothing is squeezed. */
   .result { grid-template-columns: 112px minmax(0, 1fr); gap: 0 14px; }
