@@ -1,7 +1,10 @@
 # Source art and notes: kept locally, never uploaded with a deploy.
 makzosmockups/
+makzosassets/
+*.zip
 *.pdf
 Notes.txt
 mockup_hover/
 animation.txt
-.env*.local
+# Env vars come from the Vercel project, never from local files.
+.env*
