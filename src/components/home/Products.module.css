@@ -247,14 +247,20 @@
   .grid .item:is(:not([data-tap]):is(:hover, :focus-within, [data-in]), [data-active]) .stagePack { --lift: calc(var(--sl, -30%) - 6%); }
   .grid .item:is(:not([data-tap]):is(:hover, :focus-within, [data-in]), [data-active]) :is(.pack, .swap) { scale: calc(var(--ss, .9) * .78); }
   .grid .pop { --k: .8; }
-  /* A card with a hover shot rises a little higher here: the shot reaches lower than the pack alone. */
-  .grid .item[data-swap]:is(:not([data-tap]):is(:hover, :focus-within, [data-in]), [data-active]) .stagePack { --lift: calc(var(--sl, -30%) - 14%); }
-  .grid .panel { left: 8px; right: 8px; bottom: 8px; gap: 8px; }
-  .grid .actions { gap: 6px; }
-  .grid .name { font-size: 1.25rem; }
-  .grid .price { font-size: 1.125rem; }
-  .grid .meta { flex-direction: column; gap: 2px; }
-  .grid .addBtn, .grid .stepper, .grid .nowBtn { height: 40px; font-size: .8125rem; }
+  /*
+   * A card with a hover shot rises a little higher here: the shot reaches lower than the pack
+   * alone. Only a little, as the panel below is slim: the open pack and its makhana stay on the card.
+   */
+  .grid .item[data-swap]:is(:not([data-tap]):is(:hover, :focus-within, [data-in]), [data-active]) .stagePack { --lift: calc(var(--sl, -30%) - 7%); }
+  /* A slim panel: the name over the price, two short buttons. */
+  .grid .panel { left: 8px; right: 8px; bottom: 8px; gap: 6px; }
+  .grid .actions { gap: 5px; }
+  .grid .name { font-size: 1.0625rem; }
+  .grid .price { font-size: 1rem; }
+  .grid .meta { flex-direction: column; gap: 0; padding-inline: 4px; }
+  .grid .addBtn, .grid .stepper, .grid .nowBtn { height: 32px; font-size: .75rem; }
+  .grid .addBtn, .grid .nowBtn { border-width: 1.5px; }
+  .grid .stepper button { width: 28px; height: 28px; font-size: 1.0625rem; }
   /* Edge to edge within the gutters on a phone, still one line. */
   .bar { width: calc(100% - 2 * var(--gutter)); padding-left: 16px; }
 }
