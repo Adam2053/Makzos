@@ -22,11 +22,36 @@ const PATHS = [
   "M154.34 59.32C150.18 60.04 148.53 53.19 151.07 50.88C152.14 49.92 154.91 52.42 155.51 53.71C156.11 54.99 155.87 59.05 154.34 59.32Z",
 ];
 
-export function BrandMark({ className, style, title }: { className?: string; style?: CSSProperties; title?: string }) {
+/** The logo's pieces remain separate so the crunch animation can move its jaw. */
+const PARTS = {
+  main: [PATHS[0], PATHS[7], PATHS[8], PATHS[9], PATHS[10]],
+  piece: [PATHS[1], PATHS[11], PATHS[12], PATHS[13]],
+  burst: [PATHS[2], PATHS[3], PATHS[4]],
+  crumbs: [PATHS[5], PATHS[6]],
+};
+
+type BrandPart = keyof typeof PARTS;
+
+// The first closed contour of each outlined piece fills its centre without changing the logo silhouette.
+const SOLID_BODY = {
+  main: PATHS[0].slice(0, PATHS[0].indexOf("Z") + 1),
+  piece: PATHS[1].slice(0, PATHS[1].indexOf("Z") + 1),
+};
+
+export function BrandMark({ className, style, title, partClass, solid = false }: {
+  className?: string; style?: CSSProperties; title?: string; solid?: boolean;
+  partClass?: Partial<Record<BrandPart, string>>;
+}) {
   return (
     <svg viewBox="0 0 184.3 199.72" className={className} style={style} fill="currentColor"
       role={title ? "img" : undefined} aria-hidden={title ? undefined : true} aria-label={title}>
-      {PATHS.map((d, i) => <path key={i} d={d} />)}
+      {(Object.keys(PARTS) as BrandPart[]).map((part) => (
+        <g key={part} className={partClass?.[part]}>
+          {solid && part in SOLID_BODY && <path d={SOLID_BODY[part as keyof typeof SOLID_BODY]} />}
+          {PARTS[part].map((d, i) => <path key={i} d={d}
+            fill={solid && (part === "main" || part === "piece") && i > 0 ? "var(--black)" : undefined} />)}
+        </g>
+      ))}
     </svg>
   );
 }

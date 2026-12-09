@@ -11,6 +11,7 @@ import { floaters, pieces } from "@/lib/ingredients";
 import { IngredientArt } from "./Ingredients";
 import { Pack } from "@/components/shop/Pack";
 import { Checkpoint } from "./Checkpoint";
+import { useActiveCard } from "@/lib/useActiveCard";
 import ui from "./ui.module.css";
 import styles from "./Products.module.css";
 
@@ -51,25 +52,16 @@ export function Products({ layout = "grid", ids, title, as: Heading = "h2", chil
   const list = useRef<HTMLUListElement>(null);
   const flavours = ids ? ids.map(byId) : FLAVOURS;
   const rail = layout === "rail";
-  /*
-   * Touch screens can't hover, so a tap opens a card and a second tap closes it again; opening one
-   * closes the others. A tap anywhere on the card but its buttons does it, and the picture and the
-   * name never leave the page there: only Buy now goes on, to the flavour's page. Mouse and keyboard keep hover and focus as before.
-   */
+  // On touch screens, the card nearest the centre opens as the customer scrolls past it.
+  useActiveCard(list, rail ? "x" : "y", false);
   const [touch, setTouch] = useState(false);
-  const [open, setOpen] = useState<string | null>(null);
   useEffect(() => {
     const q = window.matchMedia("(hover: none)");
-    const sync = () => { setTouch(q.matches); if (!q.matches) setOpen(null); };
+    const sync = () => setTouch(q.matches);
     sync();
     q.addEventListener("change", sync);
     return () => q.removeEventListener("change", sync);
   }, []);
-  const tap = (id: string) => (e: React.MouseEvent) => {
-    if (!touch) return;
-    e.preventDefault();
-    setOpen((o) => (o === id ? null : id));
-  };
 
   const pillOn = pill !== false && count > 0;
   // The pinned pill would sit over the last lines of the footer; this gives the footer room for it.
@@ -128,11 +120,10 @@ export function Products({ layout = "grid", ids, title, as: Heading = "h2", chil
     const bits = f.hover ? floaters(f.id) : pieces(f.id);
     return (
       <li key={f.id} className={styles.item} data-in={n > 0 || undefined} data-swap={f.hover ? "" : undefined}
-        data-tap={touch || undefined} data-active={(touch && open === f.id) || undefined}
-        onClick={(e) => { if (!(e.target as HTMLElement).closest("a, button")) tap(f.id)(e); }}
+        data-tap={touch || undefined}
         style={f.hover ? ({ "--ss": f.hover.scale, "--sl": f.hover.lift === undefined ? undefined : `${f.hover.lift}%`, "--st": f.hover.tilt === undefined ? undefined : `${f.hover.tilt}deg`, "--sr": f.hover.lean === undefined ? undefined : `${f.hover.lean}deg`, "--sw": `${f.hover.w}cqw`, "--sx": `${f.hover.dx}cqw`, "--sy": `${f.hover.dy}cqw` } as React.CSSProperties) : undefined}>
         {/* The picture links too, but only the name is announced and tabbed to. */}
-        <Link href={productHref(f.id)} className={styles.shot} tabIndex={-1} aria-hidden="true" onClick={tap(f.id)}>
+        <Link href={productHref(f.id)} className={styles.shot} tabIndex={-1} aria-hidden="true">
           <span className={styles.stagePack}>
             {/* Over the pack's edges: the flavour's ingredient and a makhana, drifting in when the card opens; or, round a hover shot, makhana bursting from its mouth. */}
             {bits.map((b, i) => (
@@ -157,7 +148,7 @@ export function Products({ layout = "grid", ids, title, as: Heading = "h2", chil
         </Link>
         <div className={styles.panel}>
           <div className={styles.meta}>
-            <h3 className={`${ui.label} ${styles.name}`}><Link href={productHref(f.id)} onClick={tap(f.id)}>{f.name}</Link></h3>
+            <h3 className={`${ui.label} ${styles.name}`}><Link href={productHref(f.id)}>{f.name}</Link></h3>
             <span className={styles.price}>{inr(BAG_PRICE)}</span>
           </div>
           {/* Two calls, one above the other: keep shopping, or go now. */}

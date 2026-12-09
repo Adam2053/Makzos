@@ -45,7 +45,7 @@
 
 /*
  * One white card per flavour. At rest: only the pack, big. When the card opens (hover,
- * keyboard focus, in the bag, or in front of you on touch) three things happen, all flat,
+ * keyboard focus, in the bag, or in front of you while scrolling on touch) three things happen, all flat,
  * all on one gentle curve:
  *   1. the pack glides up, hardly shrinking, past the card's top edge;
  *   2. the flavour's ingredient and a makhana fade in, drifting a short way in towards it;
@@ -139,12 +139,6 @@
 }
 .pop[data-burst] > * { animation: drift var(--fd) ease-in-out var(--fl) infinite paused; }
 .pop[data-burst="inner"] > * { animation: none; }
-/*
- * On a touch screen the open bag and its makhana take the tap too (they sit inside the picture's
- * link), so touching any of the packet again, up past the card's top edge or on a makhana, closes
- * the card and plays the animation back. With a mouse they stay out of the way of the hover.
- */
-.item[data-tap][data-active] :is(.swap, .pop) { pointer-events: auto; }
 /* The front panel: everything below the top edge of the band across the front, the same in all six renders. */
 .swap.front {
   z-index: 3;
@@ -170,8 +164,7 @@
 
 /*
  * The open state: hovered, focused from the keyboard, or already in the bag; on a touch screen
- * ([data-tap]) only the card that was tapped open ([data-active]), so a second tap can close it
- * (a tap leaves a sticky hover and focus behind).
+ * ([data-tap]) only the card nearest the centre of the viewport ([data-active]).
  */
 .item:is(:not([data-tap]):is(:hover, :focus-within, [data-in]), [data-active]) .stagePack { --lift: var(--sl, -30%); }
 /* The pack keeps nearly its full size as it rises: only a slight step back. Its hover shot, if it has one, scales with it. */

@@ -5,11 +5,11 @@ import { useEffect, type RefObject } from "react";
 /**
  * Touch screens can't hover, so the card that would be hovered is the one in front of you:
  * the card nearest the middle of the row (or of the screen, for a grid) gets `data-active`,
- * and the one before it loses it. Touching a card makes it active straight away, before the
+ * and the one before it loses it. Callers can opt into activating a card on touch before the
  * scroll has settled. Written to the DOM directly, so scrolling never re-renders the list.
  * Does nothing where there's a real pointer: there, hover does the job.
  */
-export function useActiveCard(list: RefObject<HTMLElement | null>, axis: "x" | "y") {
+export function useActiveCard(list: RefObject<HTMLElement | null>, axis: "x" | "y", activateOnTouch = true) {
   useEffect(() => {
     const el = list.current;
     if (!el || !window.matchMedia("(hover: none)").matches) return;
@@ -47,14 +47,14 @@ export function useActiveCard(list: RefObject<HTMLElement | null>, axis: "x" | "
     const scroller: HTMLElement | Window = axis === "x" ? el : window;
     scroller.addEventListener("scroll", onScroll, { passive: true });
     if (axis === "x") window.addEventListener("scroll", onScroll, { passive: true });
-    el.addEventListener("pointerdown", onTouch);
+    if (activateOnTouch) el.addEventListener("pointerdown", onTouch);
     onScroll();
     return () => {
       cancelAnimationFrame(frame);
       scroller.removeEventListener("scroll", onScroll);
       window.removeEventListener("scroll", onScroll);
-      el.removeEventListener("pointerdown", onTouch);
+      if (activateOnTouch) el.removeEventListener("pointerdown", onTouch);
       set(null);
     };
-  }, [list, axis]);
+  }, [list, axis, activateOnTouch]);
 }

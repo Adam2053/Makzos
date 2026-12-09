@@ -1,86 +1,135 @@
-/*
- * The page's one full Paprika field, saved for the last ask. Laid out as in the Join the crunch
- * designs: a rounded Paprika card, the form in the middle, the illustrations around it. From
- * 1100px the art sits beside and under the form; below that it follows the form.
- */
 .section {
-  --cream: #fae6cb; /* The cream of the trousers and sneakers in the art. */
-  position: relative; overflow: hidden; isolation: isolate;
-  margin-inline: clamp(8px, 1vw, 16px); border-radius: clamp(28px, 3vw, 48px);
-  background: var(--paprika); color: var(--black); font-family: var(--font-text), sans-serif; --focus: var(--black);
-  padding-block: clamp(72px, 9vw, 150px); scroll-margin-top: var(--header-h); text-align: center;
-}
-.inner { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; }
-.title { font-size: var(--t-h2); max-width: 10em; }
-.lede { max-width: 30em; margin-top: 20px; font-size: var(--t-lede); font-weight: 500; line-height: 1.6; }
-.cities { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 36px; }
-.city { min-height: 44px; padding: 0 22px; border: 1.5px solid rgb(0 0 0 / .7); border-radius: 999px; background: transparent; color: var(--black); font-size: .9375rem; font-weight: 500; transition: background-color .2s, color .2s; }
-.city:hover { background: rgb(0 0 0 / .1); }
-.city[aria-pressed="true"] { border-color: var(--black); background: var(--black); color: var(--white); }
-.city:focus-visible { outline: 3px solid var(--black); outline-offset: 3px; }
-.answer { max-width: 32em; margin-top: 24px; font-size: .9375rem; font-weight: 500; line-height: 1.5; }
-.form { width: 100%; display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 24px; }
-.form input { min-height: 46px; width: min(330px, 100%); padding: 0 22px; border: 1.5px solid var(--black); border-radius: 999px; background: var(--cream); color: var(--black); font-size: .9375rem; font-weight: 500; }
-.form input::placeholder { color: rgb(0 0 0 / .55); }
-.form input:focus-visible { outline: 3px solid var(--black); outline-offset: 2px; }
-/* The shared button turns Paprika on hover, which would vanish on this field. */
-.submit:hover { background: var(--cream); border-color: var(--black); color: var(--black); }
-.done { margin-top: 24px; padding: 16px 24px; border-radius: 999px; background: var(--black); color: var(--white); font-weight: 700; }
-.social { margin-top: 28px; font-size: .875rem; font-weight: 500; }
-.insta { color: inherit; font-weight: 600; text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: .3em; }
-.insta:hover { text-decoration-thickness: 3px; }
-.insta:focus-visible { outline: 3px solid var(--black); outline-offset: 3px; }
-
-/* The art, after the form by default (phones and tablets). */
-.duo, .hop { position: relative; pointer-events: none; user-select: none; }
-.duo { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; width: min(560px, 100% - 2 * var(--gutter)); margin: 40px auto calc(-1 * clamp(72px, 9vw, 150px) + 28px); }
-.boombox, .dancer { display: block; width: auto; }
-.boombox { height: clamp(220px, 46vw, 380px); }
-.dancer { height: clamp(180px, 38vw, 316px); }
-.hop { margin: 32px 0 calc(-1 * clamp(72px, 9vw, 150px) + 28px); padding-inline: 8px; }
-.hopArt { display: block; width: 100%; height: auto; }
-
-/* Wide: the designs as drawn, the figures beside the form and the hopscotch running under it. */
-@media (min-width: 1100px) {
-  .section { min-height: 37.5vw; display: flex; flex-direction: column; justify-content: center; }
-  .duo { position: absolute; inset: 0; margin: 0; width: auto; z-index: 0; }
-  .boombox, .dancer { position: absolute; bottom: 5%; }
-  /* Sized off the width, as in the design, so they stay in the outer quarter on each side. */
-  .boombox { left: 7%; height: 32vw; }
-  .dancer { right: 7.5%; height: 26vw; }
-}
-/* The kid's reaching hand needs a little more room than the duo before it clears the form. */
-@media (min-width: 1200px) {
-  .section[data-scene="hopscotch"] { padding-bottom: clamp(150px, 12vw, 210px); }
-  .hop { position: absolute; inset: 0; margin: 0; padding: 0; z-index: 0; }
-  /* 93% wide as drawn, narrower when the card is: the hand (31% across the art) stays 260px left of centre. */
-  .hopArt { position: absolute; left: 2.5%; bottom: 5%; width: min(93%, (47.5% - 260px) / .31); }
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  min-height: 590px;
+  margin-inline: clamp(6px, .75vw, 12px);
+  border-radius: clamp(18px, 2.25vw, 36px);
+  background: #eb4118;
+  color: #000;
+  font-family: var(--font-text), Arial, sans-serif;
+  text-align: center;
+  scroll-margin-top: var(--header-h);
 }
 
-/* The second line of the title only breaks on phones. */
-.title span { display: inline; }
-.follow { display: grid; justify-items: center; gap: 14px; margin-top: 28px; }
-.follow p { font-weight: 600; }
-.follow ul { display: flex; gap: 22px; margin: 0; padding: 0; list-style: none; }
-.follow a { display: block; color: var(--black); transition: transform .2s; }
+.content {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: min(100% - 32px, 900px);
+  margin-inline: auto;
+  padding-top: 36px;
+  padding-bottom: 26px;
+}
+
+.title {
+  font-family: var(--font-display), "Arial Narrow", sans-serif;
+  font-size: clamp(58px, 6.8vw, 110px);
+  font-weight: 400;
+  font-synthesis: none;
+  line-height: 1.02;
+  letter-spacing: .01em;
+  text-transform: lowercase;
+  white-space: nowrap;
+}
+
+.lede {
+  margin-top: 5px;
+  font-size: clamp(20px, 1.88vw, 30px);
+  font-weight: 800;
+  line-height: 1.25;
+  letter-spacing: -.035em;
+}
+
+.form {
+  display: grid;
+  gap: 9px;
+  width: min(530px, 100%);
+  margin-top: 25px;
+}
+
+.form input,
+.submit {
+  width: 100%;
+  height: 56px;
+  border: 2px solid #000;
+  border-radius: 999px;
+}
+
+.form input {
+  padding-inline: 22px;
+  background: #fff4e4;
+  color: #000;
+  font-size: 22px;
+  font-weight: 500;
+  outline-offset: 3px;
+}
+
+.form input::placeholder { color: #737977; opacity: 1; }
+.form input:focus-visible { outline: 3px solid #000; }
+
+.submit {
+  margin-top: 7px;
+  background: #000;
+  color: #fff;
+  font-size: 29px;
+  font-weight: 800;
+  line-height: 1;
+  transition: background-color .2s, color .2s;
+}
+.submit:hover { background: #fff4e4; color: #000; }
+.submit:focus-visible { outline: 3px solid #000; outline-offset: 3px; }
+
+.done {
+  width: min(530px, 100%);
+  margin-top: 24px;
+  padding: 15px 20px;
+  border-radius: 999px;
+  background: #000;
+  color: #fff;
+  font-size: 22px;
+  font-weight: 800;
+}
+
+.follow { margin-top: 15px; }
+.follow p { font-size: 26px; font-weight: 800; letter-spacing: -.035em; }
+.follow ul { display: flex; justify-content: center; align-items: center; gap: 27px; margin-top: 12px; }
+.follow a { display: block; color: #000; transition: transform .2s; }
 .follow a:hover { transform: translateY(-2px); }
-.follow a:focus-visible { outline: 3px solid var(--black); outline-offset: 4px; border-radius: 8px; }
-.follow svg { display: block; width: 40px; height: 40px; fill: currentColor; }
+.follow a:focus-visible { outline: 3px solid #000; outline-offset: 4px; border-radius: 7px; }
+.follow svg { display: block; width: 48px; height: 48px; fill: currentColor; }
 
-/*
- * Phones, as in the mobile design: a big two-line title, the city and email stacked full width
- * over a full-width button, the follow icons, and the hopscotch kid filling the foot of the card.
- */
+.art { position: absolute; inset: 0; z-index: 0; pointer-events: none; user-select: none; }
+.radio, .dancer { position: absolute; display: block; width: auto; }
+.radio { height: min(88%, 32.5vw); left: 4.5%; bottom: 4%; transform: scaleX(.88); }
+.dancer { height: min(77%, 28.5vw); right: 1.5%; bottom: 4%; transform: scaleX(.85); }
+
+@media (max-width: 1199px) and (min-width: 701px) {
+  .section { min-height: 590px; }
+  .content { width: min(100% - 32px, 55%); padding-top: 72px; }
+  .title { font-size: clamp(48px, 6vw, 72px); }
+  .lede { font-size: clamp(18px, 2vw, 24px); }
+  .form { width: min(100%, 490px); }
+}
+
 @media (max-width: 700px) {
-  .section { padding-top: 56px; padding-bottom: 0; }
-  .inner { width: calc(100% - 40px); }
-  .title { font-size: clamp(4.25rem, 22vw, 6.5rem); line-height: .86; max-width: none; }
+  .section { min-height: 0; }
+  .content { width: calc(100% - 30px); padding-top: 28px; padding-bottom: 0; }
+  .title { font-size: clamp(58px, 19vw, 82px); line-height: .9; letter-spacing: .01em; }
   .title span { display: block; }
-  .lede { margin-top: 22px; font-size: 1rem; font-weight: 600; line-height: 1.45; }
-  .form { flex-direction: column; flex-wrap: nowrap; gap: 12px; margin-top: 28px; }
-  .form input, .form .submit { width: 100%; min-height: 52px; }
-  .form input { font-size: 1rem; }
-  .done { margin-top: 28px; border-radius: 28px; }
-  .hop { margin: 24px 0 0; padding: 0; }
-  .hopArt { width: 100%; }
+  .lede { margin-top: 2px; font-size: clamp(15px, 3.9vw, 18px); line-height: 1.32; letter-spacing: -.025em; }
+  .form { gap: 7px; margin-top: 17px; }
+  .form input, .submit { height: 43px; }
+  .form input { padding-inline: 16px; font-size: 16px; }
+  .submit { margin-top: 3px; font-size: 18px; }
+  .done { font-size: 17px; }
+  .follow { margin-top: 10px; }
+  .follow p { font-size: 17px; }
+  .follow ul { gap: 24px; margin-top: 9px; }
+  .follow svg { width: 29px; height: 29px; }
+  .art { position: relative; height: clamp(266px, 71vw, 350px); margin-top: 0; }
+  .radio { height: 88%; left: 10.5%; bottom: 8%; }
+  .dancer { height: 78%; right: 5.2%; bottom: 8%; transform: scaleX(.82); }
 }

@@ -1,9 +1,5 @@
-.belief, .name, .dishes, .lab, .band { font-family: var(--font-text), sans-serif; color: var(--black); }
-.quiet { color: var(--quiet); }
-.eyebrow { font-size: 1rem; color: var(--paprika-ink); }
+.belief, .name { font-family: var(--font-text), sans-serif; color: var(--black); }
 .eyebrowLight { font-size: 1rem; color: var(--paprika); }
-.h2 { font-size: var(--t-h2); }
-.h2 span { display: block; color: var(--paprika); }
 
 /* ---------- The belief: one statement that lights up as you read ---------- */
 .belief { padding-block: clamp(88px, 12vw, 176px); background: #181818; color: var(--white); border-radius: clamp(28px, 4vw, 56px); }
@@ -20,80 +16,66 @@
   background: var(--white); color: var(--black);
 }
 .nameStage > * { position: relative; z-index: 1; width: 100%; }
-/* The audience in the corners, behind the words. Phones: two above the quote, two below it. */
-.nameStage > .cast { position: absolute; inset: 0; z-index: 0; width: auto; pointer-events: none; }
-.castItem { position: absolute; height: auto; user-select: none; will-change: transform, opacity; }
-/* The top two start below the sticky header, which sits over the pinned stage. */
-.castItem[data-cast="woman"] { left: 3%; top: calc(var(--header-h) + 14px); width: min(40vw, 230px); }
-.castItem[data-cast="man"] { right: 4%; top: calc(var(--header-h) + 10px); width: min(35vw, 200px); }
-.castItem[data-cast="cat"] { left: 2%; bottom: 6%; width: min(42vw, 240px); }
-.castItem[data-cast="plate"] { right: 3%; bottom: 8%; width: min(40vw, 230px); }
-@media (min-width: 900px) {
-  /* High and small enough to clear the finished name once it has grown. */
-  .castItem[data-cast="woman"] { left: 3.5%; top: calc(var(--header-h) + 16px); width: clamp(120px, 11vw, 210px); }
-  .castItem[data-cast="man"] { right: 4.5%; top: calc(var(--header-h) + 12px); width: clamp(110px, 10vw, 190px); }
-  .castItem[data-cast="cat"] { left: 5%; bottom: 7%; width: clamp(160px, 16vw, 290px); }
-  .castItem[data-cast="plate"] { right: 4.5%; bottom: 9%; width: clamp(150px, 15vw, 270px); }
+.nameStage > .composition {
+  position: absolute; inset: 0; z-index: 2; display: grid; place-items: center;
+  width: 100%; pointer-events: none; will-change: transform, opacity;
 }
+.compositionPicture { display: block; width: min(100%, 1680px); }
+.compositionArt {
+  display: block; width: 100%; height: min(85svh, 900px);
+  object-fit: contain; user-select: none; animation: compositionFloat 5.5s ease-in-out infinite alternate;
+}
+@keyframes compositionFloat { from { transform: translate3d(0, -9px, 0); } to { transform: translate3d(0, 9px, 0); } }
 .srOnly { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
 .build { position: relative; }
 .sentence {
-  max-width: 14em; margin-inline: auto; text-align: center; text-wrap: balance;
-  font-size: clamp(2.75rem, 1.2rem + 4.4vw, 6.25rem); line-height: .95; color: var(--black);
+  display: flex; flex-direction: column; align-items: center; width: 100%; margin-inline: auto;
+  text-align: center; font-size: min(14vw, 13rem); line-height: .83; color: var(--black);
+  opacity: 0; will-change: transform, opacity;
 }
-.wordChunk { display: inline-block; white-space: nowrap; }
+.sentenceRow { display: block; flex: none; white-space: nowrap; }
+.sentenceRow[data-row="1"] { margin-block: .12em .38em; font-size: .36em; letter-spacing: .22em; }
+.sentenceRow[data-row="2"] { font-size: 1em; }
+.sentenceRow[data-row="3"] { margin-top: .08em; font-size: .5em; }
 .ch { display: inline-block; will-change: transform, opacity; }
 .ch[data-lead] { position: relative; z-index: 1; }
 .pop { display: inline-block; }
 /* The name's letters stand out in Paprika until they land (NameBuild turns them black); the ’ that joins them is black. */
-.ch[data-lead] .pop { color: var(--paprika); }
+.ch[data-lead] .pop { color: var(--paprika); text-transform: uppercase; }
 .targetTick { color: var(--black); }
 .target { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: clamp(14px, 2vw, 28px); pointer-events: none; }
-.targetWord { font-size: clamp(5rem, 1rem + 16vw, 15rem); line-height: .86; white-space: nowrap; visibility: hidden; }
+.targetMark { position: relative; max-width: 84vw; }
+.targetWord {
+  font-family: var(--font-display), "Arial Narrow", sans-serif; font-size: clamp(3.5rem, 13vw, 12rem);
+  font-weight: 400; font-synthesis: none; text-transform: uppercase; letter-spacing: 0;
+  line-height: .86; white-space: nowrap; visibility: hidden;
+}
 .targetCh { display: inline-block; position: relative; }
-/* The ’ and the makhana live inside the hidden word but show on their own (NameBuild fades them in). */
+/* The illustrated O and the ’S appear after the moving letters land. */
 .targetTick { visibility: visible; opacity: 0; }
 .targetSeed {
-  position: absolute; left: 50%; top: 50%; width: 1em; max-width: none; height: auto; /* centred on its body by NameBuild */
+  position: absolute; left: 50%; top: 50%; width: 1em; max-width: none; height: auto;
   visibility: visible; opacity: 0; pointer-events: none;
 }
-.targetLine { max-width: 30em; font-size: clamp(1.125rem, .8rem + 1vw, 1.75rem); line-height: 1.1; text-align: center; text-wrap: balance; color: var(--black); visibility: hidden; }
-
-/* ---------- The promise, over a photo ---------- */
-.band { position: relative; overflow: hidden; display: flex; align-items: flex-end; min-height: min(80svh, 680px); margin-top: clamp(16px, 2vw, 24px); color: var(--white); background: #111; border-radius: clamp(28px, 4vw, 56px); }
-.bandPhoto { position: absolute; inset: 0; }
-.bandPhoto img { object-fit: cover; }
-.bandPhoto::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to top, rgb(0 0 0 / .72), rgb(0 0 0 / 0) 60%); }
-.bandCopy { position: relative; z-index: 1; display: grid; gap: 20px; padding-block: clamp(40px, 6vw, 80px); }
-.bandTitle { font-size: var(--t-h2); max-width: 12em; }
-.claims { display: flex; flex-wrap: wrap; gap: 10px; }
-.claims li { padding: 8px 16px; border-radius: 999px; background: rgb(255 255 255 / .14); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); font-size: .9375rem; font-weight: 700; }
-
-/* ---------- Tested ---------- */
-.lab { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: clamp(32px, 5vw, 80px); align-items: center; padding-block: clamp(72px, 10vw, 128px); }
-.lab > div { display: grid; gap: 20px; justify-items: start; }
-.tests { display: grid; gap: 10px; }
-.tests li { display: flex; align-items: center; gap: 14px; padding: 18px 22px; border-radius: 22px; background: var(--mist); font-weight: 700; }
-.tests li::before { content: ""; flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--paprika); }
-
-/* ---------- The dishes ---------- */
-.dishes { padding-block: clamp(56px, 8vw, 104px) clamp(72px, 10vw, 128px); background: var(--white); }
-.dishGrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(24px, 3vw, 40px) clamp(16px, 2vw, 28px); margin-block: clamp(32px, 4vw, 56px); }
-.dish a { display: grid; gap: 8px; text-decoration: none; }
-.dishPhoto { position: relative; display: block; aspect-ratio: 4 / 3; margin-bottom: 6px; border-radius: 28px; overflow: hidden; background: #111; }
-.dishPhoto img { object-fit: cover; transition: scale .6s cubic-bezier(.3, 1, .5, 1); }
-.dish a:hover .dishPhoto img { scale: 1.06; }
-.dish strong { font-size: clamp(1.5rem, 1.2rem + .8vw, 2rem); }
-.dish a > span:last-child { font-size: .9375rem; color: var(--quiet); }
-.dish a:focus-visible { outline: 3px solid var(--paprika); outline-offset: 4px; border-radius: 28px; }
-
-@media (max-width: 1100px) { .dishGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (max-width: 800px) {
-  .lab { grid-template-columns: minmax(0, 1fr); }
+.targetLine {
+  max-width: 30em; font-size: clamp(1.125rem, .8rem + 1vw, 1.75rem); line-height: 1.1;
+  text-align: center; text-wrap: balance; color: var(--black); visibility: hidden;
 }
-@media (max-width: 700px) { .dishGrid { grid-template-columns: minmax(0, 1fr); } }
+
+@media (max-width: 700px) {
+  .nameStage { min-height: 100svh; padding-block: 40px; }
+  .compositionPicture { width: calc(100% - 24px); }
+  .compositionArt { height: auto; max-height: 65svh; object-fit: contain; }
+  .sentence { font-size: 14vw; }
+  .sentenceRow[data-row="1"] { margin-block: .22em .42em; }
+  .targetWord { font-size: 13vw; }
+  .targetLine { max-width: 18em; padding-inline: 8px; font-size: clamp(.875rem, 3.5vw, 1.125rem); }
+}
 @media (prefers-reduced-motion: reduce) {
   .nameStage { min-height: 0; }
+  .composition { display: none !important; }
+  .compositionArt { animation: none; }
+  .sentence { opacity: 1; will-change: auto; }
 }
 
 /*

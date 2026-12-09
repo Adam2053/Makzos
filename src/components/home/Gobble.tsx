@@ -2,8 +2,7 @@
 
 import { Fragment, useRef } from "react";
 import { MOTION_OK, ScrollTrigger, gsap, useGSAP } from "@/lib/motion";
-import { CrunchMark } from "./CrunchMark";
-import { Makhana } from "./Makhana";
+import { BrandMark } from "./BrandMark";
 import ui from "./ui.module.css";
 import styles from "./Gobble.module.css";
 
@@ -215,7 +214,7 @@ export function Gobble() {
               <span className={styles.line}>Nothing</span>
               <span className={`${styles.line} ${styles.outline}`}>
                 artificial.
-                <Makhana variant="fill" className={styles.seat} />
+                <BrandMark solid className={styles.seat} />
               </span>
             </h2>
             <p className={styles.card}>
@@ -223,7 +222,7 @@ export function Gobble() {
             </p>
           </div>
 
-          <CrunchMark variant="fill" className={styles.muncher}
+          <BrandMark solid className={styles.muncher}
             partClass={{ main: styles.part, piece: `${styles.part} ${styles.piece}`, burst: `${styles.part} ${styles.burst}`, crumbs: styles.part }} />
         </div>
       </div>

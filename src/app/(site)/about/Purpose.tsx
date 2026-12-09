@@ -1,20 +1,10 @@
 "use client";
 
-import { useRef } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { CLAIMS } from "@/components/home/About";
-import { EASE, MOTION_OFF, MOTION_OK, ScrollTrigger, gsap, useGSAP } from "@/lib/motion";
 import ui from "@/components/home/ui.module.css";
 import styles from "./purpose.module.css";
 
-/**
- * Vision, mission and promise, as a hand of three cards on black, the same deal as the product
- * page's pack cards. As the section comes into view the cards are dealt from one stack into a
- * fanned hand; hovering a card lifts it, clicking or tapping draws it out and brings it forward
- * while the rest blur, and another tap (or Escape, or a tap off it) puts it back. The words say
- * only what the brand already says: the belief, the dish-first making, the claims and the lab.
- *
- * Without motion the cards simply sit fanned, and still open on a tap.
- */
 const CARDS = [
   {
     kind: "vision", title: "Vision",
@@ -32,113 +22,150 @@ const CARDS = [
     claims: [...CLAIMS.filter((c) => c !== "Made with makhana."), "Every batch tested by an independent lab."],
   },
 ] as const;
+const AUTOPLAY_MS = 6000;
 
 export function Purpose() {
   const root = useRef<HTMLElement>(null);
+  const cards = useRef<HTMLUListElement>(null);
+  const pagination = useRef<HTMLDivElement>(null);
+  const active = useRef(0);
+  const elapsed = useRef(0);
+  const scrollTarget = useRef<number | null>(null);
+  const [activeCard, setActiveCard] = useState(0);
 
-  useGSAP((_, contextSafe) => {
-    const el = root.current!;
-    const q = gsap.utils.selector(el);
-    const table = q(`.${styles.table}`)[0] as HTMLElement;
-    const cards = q(`.${styles.card}`) as HTMLElement[];
-    const lifts = q(`.${styles.lift}`) as HTMLElement[];
-    const still = () => window.matchMedia(MOTION_OFF).matches;
+  const goTo = useCallback((index: number) => {
+    const rail = cards.current;
+    const card = rail?.children[index] as HTMLElement | undefined;
+    if (!rail || !card) return;
+    elapsed.current = 0;
+    pagination.current?.style.setProperty("--progress", "0");
+    active.current = index;
+    setActiveCard(index);
+    const left = card.offsetLeft - (rail.clientWidth - card.clientWidth) / 2;
+    scrollTarget.current = Math.abs(rail.scrollLeft - left) > 2 ? index : null;
+    rail.scrollTo({
+      left,
+      behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
+    });
+  }, []);
 
-    /** The hand: cards turn about a point well below it, narrowed where the screen can't hold the spread. */
-    const geo = () => {
-      const cw = table.offsetWidth, W = el.clientWidth;
-      let spread = 0.16, rot = 13;
-      const reach = spread + 2.1 * Math.sin((rot * Math.PI) / 180);
-      const k = Math.min(1, Math.max(0.2, ((W * 0.96) / cw - 1) / 2 / reach));
-      spread *= k; rot *= k;
-      return { cw, spread, rot };
+  useEffect(() => {
+    const section = root.current;
+    const rail = cards.current;
+    if (!section || !rail) return;
+
+    const phone = window.matchMedia("(max-width: 799px)");
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    let visible = false;
+    let hovered = false;
+    const observer = new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; }, { threshold: 0.3 });
+    observer.observe(section);
+
+    let entered = false;
+    let entranceObserver: IntersectionObserver | null = null;
+    const syncEntrance = () => {
+      entranceObserver?.disconnect();
+      entranceObserver = null;
+      if (phone.matches || reducedMotion.matches) {
+        section.removeAttribute("data-enter-ready");
+        section.removeAttribute("data-entered");
+        return;
+      }
+      section.setAttribute("data-enter-ready", "");
+      if (entered) {
+        section.setAttribute("data-entered", "");
+        return;
+      }
+      entranceObserver = new IntersectionObserver(([entry]) => {
+        if (!entry.isIntersecting) return;
+        entered = true;
+        section.setAttribute("data-entered", "");
+        entranceObserver?.disconnect();
+      }, { rootMargin: "0px 0px -10% 0px", threshold: 0.12 });
+      entranceObserver.observe(section);
     };
-    const fan = (i: number) => { const g = geo(), o = i - 1; return { x: o * g.spread * g.cw, y: 0, rotation: o * g.rot }; };
+    syncEntrance();
+    phone.addEventListener("change", syncEntrance);
+    reducedMotion.addEventListener("change", syncEntrance);
 
-    // ---------- Opening a card ----------
-    let focused = -1;
-    let dealt = false;
-    const own: (gsap.core.Animation | null)[] = cards.map(() => null);
-    const stop = (i: number) => { own[i]?.kill(); own[i] = null; };
-
-    const putBack = contextSafe!((i: number) => {
-      const card = cards[i];
-      if (focused === i) { focused = -1; delete el.dataset.focus; }
-      delete card.dataset.focus;
-      stop(i);
-      if (still()) { gsap.set(card, { ...fan(i), scale: 1 }); return; }
-      card.dataset.returning = "";
-      own[i] = gsap.timeline({ onComplete: () => { delete card.dataset.returning; gsap.set(lifts[i], { clearProps: "transform" }); own[i] = null; } })
-        .to(lifts[i], { rotationX: 0, duration: 0.3 }, 0)
-        .to(card, { ...fan(i), scale: 1, duration: 0.5, ease: "power3.inOut" }, 0);
-    });
-
-    const draw = contextSafe!((i: number) => {
-      if (!dealt || focused === i) return;
-      if (focused >= 0) putBack(focused);
-      focused = i;
-      const card = cards[i];
-      const { cw } = geo(), ch = cw * 1.4, W = el.clientWidth, H = window.innerHeight;
-      // As large as the screen allows; the card scales about its low pivot, so `y` lifts it back.
-      const s = W < 600 ? Math.max(1, Math.min(1.35, (W * 0.88) / cw, (H * 0.8) / ch)) : Math.max(1, Math.min(1.25, (H * 0.8) / ch));
-      const y = ch * (s - 1) - ch * 0.04;
-      card.dataset.focus = ""; el.dataset.focus = "";
-      stop(i);
-      if (still()) { gsap.set(card, { x: 0, y, rotation: 0, scale: s }); return; }
-      // Pulled up out of the hand, tipped back as a held card is, then brought forward and squared up.
-      own[i] = gsap.timeline({ onComplete: () => { gsap.set(lifts[i], { clearProps: "transform" }); } })
-        .to(card, { y: -ch * 0.2, duration: 0.2, ease: "power2.out" })
-        .to(lifts[i], { rotationX: 14, transformPerspective: 1200, duration: 0.2, ease: "power2.out" }, 0)
-        .to(card, { x: 0, y, rotation: 0, scale: s, duration: 0.6, ease: "back.out(1.4)" })
-        .to(lifts[i], { rotationX: 0, duration: 0.6, ease: "back.out(2)" }, "<");
-    });
-
-    const off: (() => void)[] = [];
-    const on = <K extends keyof HTMLElementEventMap>(t: HTMLElement | Document, type: K, fn: (e: HTMLElementEventMap[K]) => void) => {
-      t.addEventListener(type, fn as EventListener);
-      off.push(() => t.removeEventListener(type, fn as EventListener));
+    const syncActive = () => {
+      if (!phone.matches) return;
+      if (scrollTarget.current !== null) {
+        const target = rail.children[scrollTarget.current] as HTMLElement;
+        const left = target.offsetLeft - (rail.clientWidth - target.clientWidth) / 2;
+        if (Math.abs(rail.scrollLeft - left) > 3) return;
+        scrollTarget.current = null;
+        elapsed.current = 0;
+        pagination.current?.style.setProperty("--progress", "0");
+      }
+      const center = rail.scrollLeft + rail.clientWidth / 2;
+      let nearest = 0;
+      let distance = Infinity;
+      Array.from(rail.children).forEach((child, index) => {
+        const card = child as HTMLElement;
+        const nextDistance = Math.abs(card.offsetLeft + card.clientWidth / 2 - center);
+        if (nextDistance < distance) { nearest = index; distance = nextDistance; }
+      });
+      if (nearest !== active.current) {
+        elapsed.current = 0;
+        pagination.current?.style.setProperty("--progress", "0");
+        active.current = nearest;
+        setActiveCard(nearest);
+      }
     };
-    cards.forEach((card, i) => {
-      on(card, "click", () => { if (focused === i) putBack(i); else draw(i); });
-      on(card, "keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); card.click(); } });
-    });
-    on(el, "click", (e) => { if (focused >= 0 && !(e.target as Element).closest(`.${styles.card}`)) putBack(focused); });
-    on(document, "keydown", (e) => { if (e.key === "Escape" && focused >= 0) putBack(focused); });
+    const markInteraction = () => {
+      scrollTarget.current = null;
+      elapsed.current = 0;
+      pagination.current?.style.setProperty("--progress", "0");
+    };
+    const finishScroll = () => {
+      if (scrollTarget.current === null) return;
+      scrollTarget.current = null;
+      elapsed.current = 0;
+      pagination.current?.style.setProperty("--progress", "0");
+      syncActive();
+    };
+    const enter = (event: PointerEvent) => { if (event.pointerType === "mouse") hovered = true; };
+    const leave = (event: PointerEvent) => { if (event.pointerType === "mouse") hovered = false; };
+    rail.addEventListener("scroll", syncActive, { passive: true });
+    rail.addEventListener("scrollend", finishScroll);
+    rail.addEventListener("pointerdown", markInteraction);
+    section.addEventListener("pointerenter", enter);
+    section.addEventListener("pointerleave", leave);
 
-    const mm = gsap.matchMedia();
-    mm.add({ ok: MOTION_OK, off: MOTION_OFF }, (ctx) => {
-      const { ok } = ctx.conditions as { ok: boolean; off: boolean };
-      const settle = () => { gsap.set(cards, { x: (i) => fan(i).x, y: 0, rotation: (i) => fan(i).rotation }); dealt = true; el.dataset.fanned = ""; };
-      if (!ok) { settle(); return; }
+    let frame = 0;
+    let lastFrame = performance.now();
+    const tick = (now: number) => {
+      const delta = Math.min(now - lastFrame, 100);
+      lastFrame = now;
+      const paused = !phone.matches || reducedMotion.matches || !visible || hovered || document.hidden ||
+        scrollTarget.current !== null ||
+        section.querySelector(":focus-visible") !== null;
+      if (!paused) {
+        elapsed.current += delta;
+        if (elapsed.current >= AUTOPLAY_MS) goTo((active.current + 1) % CARDS.length);
+      }
+      pagination.current?.style.setProperty("--progress", String(Math.min(elapsed.current / AUTOPLAY_MS, 1)));
+      frame = window.requestAnimationFrame(tick);
+    };
+    frame = window.requestAnimationFrame(tick);
 
-      // The deal: the heading comes up, then the three cards slide out of one stack into the hand,
-      // first to third. It plays each time the section comes into view and resets once it's gone.
-      const deal = gsap.timeline({ paused: true, onComplete: () => { dealt = true; el.dataset.fanned = ""; } })
-        .fromTo(q(`.${styles.title}`), { autoAlpha: 0, y: 28 }, { autoAlpha: 1, y: 0, duration: 0.8, ease: EASE })
-        .fromTo(cards, { x: 0, y: 70, rotation: 0, autoAlpha: 0 }, { autoAlpha: 1, y: 0, duration: 0.5, ease: "power2.out", stagger: 0.06 }, 0.15)
-        .to(cards, { x: (i) => fan(i).x, rotation: (i) => fan(i).rotation, duration: 0.9, ease: "power3.inOut", stagger: 0.08 }, 0.55)
-        .fromTo(q(`.${styles.hint}`), { autoAlpha: 0, y: 8 }, { autoAlpha: 1, y: 0, duration: 0.4, ease: EASE }, 1.3);
-      deal.progress(0);
-      const reset = () => {
-        if (focused >= 0) { stop(focused); delete cards[focused].dataset.focus; focused = -1; delete el.dataset.focus; }
-        cards.forEach((c, i) => { stop(i); delete c.dataset.returning; gsap.set(lifts[i], { clearProps: "transform" }); gsap.set(c, { scale: 1 }); });
-        dealt = false; delete el.dataset.fanned; deal.pause(0);
-      };
-      const play = () => { if (deal.progress() === 0) deal.play(); };
-      ScrollTrigger.create({ trigger: el, start: "top 65%", end: "bottom 35%", onEnter: play, onEnterBack: play });
-      ScrollTrigger.create({ trigger: el, start: "top bottom", end: "bottom top", onLeave: reset, onLeaveBack: reset });
-      // A resize moves the hand: put the cards where it now is.
-      const refit = () => { if (dealt && focused < 0) gsap.set(cards, { x: (i) => fan(i).x, rotation: (i) => fan(i).rotation }); };
-      ScrollTrigger.addEventListener("refresh", refit);
-      return () => ScrollTrigger.removeEventListener("refresh", refit);
-    });
-
-    return () => { off.forEach((f) => f()); mm.revert(); };
-  }, { scope: root });
+    return () => {
+      window.cancelAnimationFrame(frame);
+      observer.disconnect();
+      entranceObserver?.disconnect();
+      phone.removeEventListener("change", syncEntrance);
+      reducedMotion.removeEventListener("change", syncEntrance);
+      rail.removeEventListener("scroll", syncActive);
+      rail.removeEventListener("scrollend", finishScroll);
+      rail.removeEventListener("pointerdown", markInteraction);
+      section.removeEventListener("pointerenter", enter);
+      section.removeEventListener("pointerleave", leave);
+    };
+  }, [goTo]);
 
   return (
     <section ref={root} className={styles.section} aria-labelledby="purpose-title">
-      {/* Paprika light, always drifting, so the cards read as lifted off the black. */}
       <div className={styles.glow} aria-hidden="true">
         <span className={styles.blob} /><span className={styles.blob} /><span className={styles.blob} />
       </div>
@@ -146,31 +173,27 @@ export function Purpose() {
         <h2 id="purpose-title" className={`${ui.display} ${styles.title}`}>What we&rsquo;re here for.</h2>
       </header>
       <div className={styles.stage}>
-        <div className={styles.table}>
-          <ul className={styles.cards}>
-            {CARDS.map((c, i) => (
-              <li key={c.kind} className={styles.card} data-kind={c.kind} style={{ "--i": i } as React.CSSProperties}
-                tabIndex={0} aria-labelledby={`purpose-${c.kind}`}>
-                <div className={styles.lift}>
-                  <div className={styles.face}>
-                    <h3 id={`purpose-${c.kind}`} className={`${ui.display} ${styles.cardTitle}`}>{c.title}</h3>
-                    <p className={styles.lead}>{c.lead}</p>
-                    {"body" in c && <p className={styles.body}>{c.body}</p>}
-                    {"steps" in c && (
-                      <ol className={styles.steps}>{c.steps.map((s) => <li key={s}>{s}</li>)}</ol>
-                    )}
-                    {"claims" in c && (
-                      <ul className={styles.claims}>{c.claims.map((s) => <li key={s}>{s}</li>)}</ul>
-                    )}
-                  </div>
-                </div>
-              </li>
-            ))}
-          </ul>
-          <p className={styles.hint}>
-            <span className={styles.hintFine}>Click a card to open it.</span>
-            <span className={styles.hintTouch}>Tap a card to open it.</span>
-          </p>
+        <ul ref={cards} className={styles.cards}>
+          {CARDS.map((c) => (
+            <li key={c.kind} className={styles.card} data-kind={c.kind} aria-labelledby={`purpose-${c.kind}`}>
+              <div className={styles.face}>
+                <h3 id={`purpose-${c.kind}`} className={`${ui.display} ${styles.cardTitle}`}>{c.title}</h3>
+                <p className={styles.lead}>{c.lead}</p>
+                {"body" in c && <p className={styles.body}>{c.body}</p>}
+                {"steps" in c && <ol className={styles.steps}>{c.steps.map((s) => <li key={s}>{s}</li>)}</ol>}
+                {"claims" in c && <ul className={styles.claims}>{c.claims.map((s) => <li key={s}>{s}</li>)}</ul>}
+              </div>
+            </li>
+          ))}
+        </ul>
+        <div ref={pagination} className={styles.pagination} aria-label="Choose a card">
+          {CARDS.map((card, index) => (
+            <button key={card.kind} type="button" className={styles.dot}
+              aria-label={`Show ${card.title}`} aria-current={activeCard === index ? "true" : undefined}
+              onClick={() => goTo(index)}>
+              <span className={styles.dotTrack} aria-hidden="true"><span className={styles.dotFill} /></span>
+            </button>
+          ))}
         </div>
       </div>
     </section>
