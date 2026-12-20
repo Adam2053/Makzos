@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
 import { useRef, type CSSProperties } from "react";
 import { EASE, MOTION_OK, gsap, useGSAP } from "@/lib/motion";
 import { HIDDEN } from "@/lib/scatter";
@@ -229,6 +230,10 @@ export function LaunchHero() {
   return (
     <main ref={root} className={styles.page}>
       <h1 className={styles.sr}>Makzo&rsquo;s is coming soon</h1>
+      <Link href="/careers" className={styles.careers}>
+        <span className={styles.careersIcon} aria-hidden="true" />
+        Careers
+      </Link>
 
       {/* The room with the lights on. The canvas above paints the dark over it. */}
       <div className={styles.room}>
