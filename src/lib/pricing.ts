@@ -17,12 +17,15 @@ export const DELIVERY: Record<DeliveryId, { label: string; eta: string; fee: num
 export const FREE_FROM = 499;
 
 /** A code on the bag. `kind` and `value` are known for the codes we advertise; Shopify decides for any other. */
-export type Coupon = { code: string; label: string; kind?: "percent" | "flat"; value?: number; min?: number };
+export type Coupon = { code: string; label: string; kind?: "percent" | "flat"; value?: number; min?: number; giftId?: string };
+
+export const FREE_BAG_CODE = "BOXGIFT";
+export const BOX_OFF = { code: "BOXOFF50", label: `${inr(50)} off orders of ${inr(400)} or more`, kind: "flat", value: 50, min: 400 } as const;
 
 /** The codes the site advertises (offers strip, product page). Each one exists in Shopify discounts. */
 export const COUPONS: Coupon[] = [
   { code: "FIRSTCRUNCH", label: "10% off your first order", kind: "percent", value: 10 },
-  { code: "BOXOFF50", label: `${inr(50)} off orders over ${inr(400)}`, kind: "flat", value: 50, min: 400 },
+  BOX_OFF,
 ];
 
 export function discountFor(coupon: Coupon | null, subtotal: number) {

@@ -1,32 +1,27 @@
 "use client";
 
 import Link from "next/link";
-import { BOX_SIZE, FLAVOURS, inr } from "@/lib/products";
-import { useCart, useQuote } from "@/lib/cart";
-import { FREE_FROM, deliveryFee, totals } from "@/lib/pricing";
+import { FLAVOURS, inr } from "@/lib/products";
+import { bundleSaving, useCart, useQuote } from "@/lib/cart";
+import { deliveryFee, totals } from "@/lib/pricing";
 import { Makhana } from "@/components/home/Makhana";
 import { Products } from "@/components/home/Products";
 import { CouponField, LineList, TotalsTable } from "@/components/shop/Summary";
+import { CartOffers } from "@/components/shop/CartOffers";
 import { PageHead, Spinner } from "@/components/shop/bits";
 import ui from "@/components/home/ui.module.css";
 import styles from "./cart.module.css";
 
-/**
- * The bag at full size: change counts, add a code, see what delivery will cost, then go.
- * The nudges say exactly how far each saving is: the next box price, free delivery.
- */
 export function CartView() {
-  const { lines, bags, saving, subtotal, coupon, ready, count, removeCoupon } = useCart();
+  const { lines, saving, subtotal, coupon, ready, count, removeCoupon } = useCart();
   const { quote, error } = useQuote();
+  const bundleSavings = bundleSaving(lines);
   // Shopify's numbers once they arrive; the bag's own estimate until then.
   const t = quote
     ? { subtotal: quote.subtotal, discount: quote.discount, delivery: deliveryFee("standard", quote.subtotal - quote.discount), total: 0 }
     : totals(subtotal, coupon, "standard");
   if (quote) t.total = t.subtotal - t.discount + t.delivery;
   const codeLapsed = quote && coupon && quote.code && !quote.code.applicable;
-  const loose = bags % BOX_SIZE;
-  const toBox = loose === 0 ? 0 : BOX_SIZE - loose;
-  const toFree = Math.max(0, FREE_FROM - (subtotal - t.discount));
   const inBag = new Set(lines.flatMap((l) => (l.kind === "bag" ? [l.id] : l.ids)));
   const others = FLAVOURS.filter((f) => !inBag.has(f.id)).map((f) => f.id);
 
@@ -54,27 +49,22 @@ export function CartView() {
       <PageHead title="Your bag." lede={`${count} ${count === 1 ? "item" : "items"}. Change anything before you check out.`} crumbs={[{ href: "/", label: "Home" }, { label: "Bag" }]} />
       <section className={`${ui.shell} ${styles.grid}`}>
         <div className={styles.main}>
-          {(toBox > 0 || toFree > 0) && (
-            <div className={styles.nudges}>
-              {toBox > 0 && (
-                <p><span className={styles.dot} />Add {toBox} more {toBox === 1 ? "bag" : "bags"} and {bags > BOX_SIZE ? "the next four are" : "they're"} priced as a box. <Link href="/shop" className={ui.link}>Add bags</Link></p>
-              )}
-              {toFree > 0 && <p><span className={styles.dot} />{inr(toFree)} more for free delivery.</p>}
-              <div className={styles.meter} aria-hidden="true"><span style={{ width: `${Math.min(100, ((subtotal - t.discount) / FREE_FROM) * 100)}%` }} /></div>
-            </div>
-          )}
-          {error && <p className={styles.nudges} role="alert">{error}</p>}
+          <CartOffers merchandise={t.subtotal - (quote?.giftPrice ?? 0)} afterDiscount={t.subtotal - t.discount} codeApplicable={quote?.code?.applicable} />
+          {error && <p className={styles.error} role="alert">{error}</p>}
           <LineList lines={lines} editable />
           <Link href="/shop" className={`${ui.link} ${styles.keep}`}>Keep shopping</Link>
         </div>
 
         <aside className={styles.side} aria-label="Order summary">
           <h2 className={`${ui.display} ${styles.sideTitle}`}>Summary</h2>
-          <TotalsTable saving={saving} totals={t} coupon={coupon?.code} estimate />
+          {bundleSavings + saving + t.discount > 0 && (
+            <p className={styles.savingsCallout}>You saved <strong>{inr(bundleSavings + saving + t.discount)}</strong> on this bag</p>
+          )}
+          <TotalsTable saving={saving} bundleSaving={bundleSavings} totals={t} coupon={coupon?.code} estimate />
           {codeLapsed && (
             <p role="status">{coupon.code} no longer applies to this bag. <button type="button" className={ui.link} onClick={removeCoupon}>Remove it</button></p>
           )}
-          <CouponField />
+          {!coupon?.giftId && <CouponField />}
           <Link href="/checkout" className={`${ui.btnPaprika} ${styles.go}`}>Check out, {inr(t.total)}</Link>
           <p className={styles.pay}>UPI, cards, net banking or cash on delivery. Delivery is confirmed at checkout.</p>
         </aside>

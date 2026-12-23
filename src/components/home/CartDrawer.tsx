@@ -4,8 +4,9 @@ import Link from "next/link";
 import { useEffect, useRef } from "react";
 import { inr } from "@/lib/products";
 import { PackThumb } from "@/components/shop/Pack";
-import { describeLine, linePrice, useCart } from "@/lib/cart";
-import { FREE_FROM } from "@/lib/pricing";
+import { CartOffers } from "@/components/shop/CartOffers";
+import { bundleSaving, describeLine, lineOffer, linePrice, useCart } from "@/lib/cart";
+import { discountFor } from "@/lib/pricing";
 import { MOTION_OK, gsap } from "@/lib/motion";
 import { Makhana } from "./Makhana";
 import ui from "./ui.module.css";
@@ -13,7 +14,8 @@ import styles from "./CartDrawer.module.css";
 
 /** A real modal dialog, so focus, Escape and the backdrop come from the browser. */
 export function CartDrawer() {
-  const { lines, subtotal, saving, open, setOpen, setQty } = useCart();
+  const { lines, subtotal, saving, coupon, open, setOpen, setQty } = useCart();
+  const bundleSavings = bundleSaving(lines);
   const ref = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
@@ -48,32 +50,40 @@ export function CartDrawer() {
           </div>
         ) : (
           <>
-            <ul className={styles.lines}>
-              {lines.map((l) => {
-                const d = describeLine(l);
-                return (
-                  <li key={l.key} className={styles.line}>
-                    <span className={styles.thumb}><PackThumb id={d.packId} size={38} /></span>
-                    <span className={styles.what}>
-                      <Link href={d.href} onClick={() => setOpen(false)}><strong>{d.title}</strong></Link>
-                      <span>{d.detail}</span>
-                    </span>
-                    <span className={styles.qty} role="group" aria-label={`Quantity of ${d.title}`}>
-                      <button type="button" onClick={() => setQty(l.key, l.qty - 1)} aria-label={l.qty === 1 ? `Remove ${d.title}` : "One fewer"}>−</button>
-                      <output aria-live="polite">{l.qty}</output>
-                      <button type="button" onClick={() => setQty(l.key, l.qty + 1)} aria-label="One more">+</button>
-                    </span>
-                    <span className={styles.linePrice}>{inr(linePrice(l))}</span>
-                  </li>
-                );
-              })}
-            </ul>
+            <div className={styles.body}>
+              <CartOffers merchandise={subtotal} afterDiscount={subtotal - discountFor(coupon, subtotal)} onShop={() => setOpen(false)} />
+              <ul className={styles.lines}>
+                {lines.map((l) => {
+                  const d = describeLine(l);
+                  const offer = lineOffer(l);
+                  return (
+                    <li key={l.key} className={styles.line}>
+                      <span className={styles.thumb}><PackThumb id={d.packId} size={38} /></span>
+                      <span className={styles.what}>
+                        <Link href={d.href} onClick={() => setOpen(false)}><strong>{d.title}</strong></Link>
+                        <span>{d.detail}</span>
+                      </span>
+                      <span className={styles.qty} role="group" aria-label={`Quantity of ${d.title}`}>
+                        <button type="button" onClick={() => setQty(l.key, l.qty - 1)} aria-label={l.qty === 1 ? `Remove ${d.title}` : "One fewer"}>−</button>
+                        <output aria-live="polite">{l.qty}</output>
+                        <button type="button" onClick={() => setQty(l.key, l.qty + 1)} aria-label="One more">+</button>
+                      </span>
+                      <span className={styles.linePrice}>
+                        {offer && <span className={styles.saved}>Save {offer.percent}%</span>}
+                        <span className={styles.pricePair}>
+                          {offer && <s className={styles.was}>{inr(offer.regular)}</s>}
+                          <strong>{inr(linePrice(l))}</strong>
+                        </span>
+                      </span>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
             <div className={styles.foot}>
+              {bundleSavings > 0 && <p className={styles.saving}><span>Bundle offers</span><span>−{inr(bundleSavings)}</span></p>}
               {saving > 0 && <p className={styles.saving}><span>Every 4 bags at the box price</span><span>−{inr(saving)}</span></p>}
               <p className={styles.subtotal}><span>Subtotal</span><span>{inr(subtotal)}</span></p>
-              <p className={styles.note}>
-                {subtotal >= FREE_FROM ? "Standard delivery is free on this order." : `Add ${inr(FREE_FROM - subtotal)} more for free delivery.`}
-              </p>
               <Link href="/checkout" className={`${ui.btnPaprika} ${styles.checkout}`} onClick={() => setOpen(false)}>Go to checkout</Link>
               <Link href="/cart" className={`${ui.link} ${styles.full}`} onClick={() => setOpen(false)}>See the full bag</Link>
             </div>

@@ -16,6 +16,7 @@ node scripts/shopify/seed.mjs --store makzos-dev.myshopify.com
 - **Build a Box** (`build-a-box`), variants 4/5/6/7 bags at ₹220/270/315/360; chosen flavours ride as line properties
 - Smart collection **all-flavours** (product type = Makhana)
 - Discount codes FIRSTCRUNCH (10%, once per customer) and BOXOFF50 (₹50 off ₹400+)
+- BOXGIFT gives one free single bag per order with a one-time Build a Box purchase. Four loose single bags already go to Shopify as a box. To add just this offer to an existing store, run the seed with `--only gift`.
 - India delivery: Standard ₹40, free from ₹499, Express ₹90
 - Publishes products + collection to every sales channel that exists — **re-run `--only publish` after installing Headless**
 

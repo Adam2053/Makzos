@@ -1,87 +1,59 @@
 .belief, .name { font-family: var(--font-text), sans-serif; color: var(--black); }
 .eyebrowLight { font-size: 1rem; color: var(--paprika); }
 
-/* ---------- The belief: one statement that lights up as you read ---------- */
-.belief { padding-block: clamp(88px, 12vw, 176px); background: #181818; color: var(--white); border-radius: clamp(28px, 4vw, 56px); }
+/* One statement lights up as the reader moves through it. */
+.belief { padding-block: clamp(88px, 12vw, 176px); background: #181818; color: var(--white); }
 .beliefText { margin-top: 24px; font-size: clamp(2.5rem, 1.2rem + 4.4vw, 6.25rem); line-height: .98; text-wrap: pretty; }
 .beliefWord { transition: opacity .2s; }
 
-/* ---------- The name, and what we're for ---------- */
-.name { padding-top: clamp(16px, 2vw, 24px); background: var(--white); }
-/* The breaker: pinned while the name builds itself out of the quote (NameBuild). On white, as the
-   logo is drawn: the quote in black with the name's letters in Paprika, the finished name black. */
+.name { background: var(--white); }
 .nameStage {
-  position: relative; overflow: clip; isolation: isolate; min-height: 100svh; display: flex; align-items: center;
-  padding-block: clamp(56px, 8vw, 104px); border-radius: clamp(28px, 4vw, 56px);
-  background: var(--white); color: var(--black);
+  position: relative;
+  isolation: isolate;
+  min-height: 100svh;
+  padding-block-start: var(--header-h);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  place-items: center;
+  overflow: clip;
+  background: #fff;
+  color: var(--black);
 }
-.nameStage > * { position: relative; z-index: 1; width: 100%; }
-.nameStage > .composition {
-  position: absolute; inset: 0; z-index: 2; display: grid; place-items: center;
-  width: 100%; pointer-events: none; will-change: transform, opacity;
-}
-.compositionPicture { display: block; width: min(100%, 1680px); }
-.compositionArt {
-  display: block; width: 100%; height: min(85svh, 900px);
-  object-fit: contain; user-select: none; animation: compositionFloat 5.5s ease-in-out infinite alternate;
-}
-@keyframes compositionFloat { from { transform: translate3d(0, -9px, 0); } to { transform: translate3d(0, 9px, 0); } }
 .srOnly { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
-.build { position: relative; }
-.sentence {
-  display: flex; flex-direction: column; align-items: center; width: 100%; margin-inline: auto;
-  text-align: center; font-size: min(14vw, 13rem); line-height: .83; color: var(--black);
-  opacity: 0; will-change: transform, opacity;
+
+/* Frame and piece positions use the same coordinate system as the supplied art. */
+.breakCanvas {
+  position: relative;
+  width: min(100vw, 1800px);
+  max-width: calc((100svh - var(--header-h)) * 1800 / 1013);
+  aspect-ratio: 1800 / 1013;
+  margin-inline: 0;
+  justify-self: center;
 }
-.sentenceRow { display: block; flex: none; white-space: nowrap; }
-.sentenceRow[data-row="1"] { margin-block: .12em .38em; font-size: .36em; letter-spacing: .22em; }
-.sentenceRow[data-row="2"] { font-size: 1em; }
-.sentenceRow[data-row="3"] { margin-top: .08em; font-size: .5em; }
-.ch { display: inline-block; will-change: transform, opacity; }
-.ch[data-lead] { position: relative; z-index: 1; }
-.pop { display: inline-block; }
-/* The name's letters stand out in Paprika until they land (NameBuild turns them black); the ’ that joins them is black. */
-.ch[data-lead] .pop { color: var(--paprika); text-transform: uppercase; }
-.targetTick { color: var(--black); }
-.target { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: clamp(14px, 2vw, 28px); pointer-events: none; }
-.targetMark { position: relative; max-width: 84vw; }
-.targetWord {
-  font-family: var(--font-display), "Arial Narrow", sans-serif; font-size: clamp(3.5rem, 13vw, 12rem);
-  font-weight: 400; font-synthesis: none; text-transform: uppercase; letter-spacing: 0;
-  line-height: .86; white-space: nowrap; visibility: hidden;
+.breakFrame, .breakPiece {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+  user-select: none;
 }
-.targetCh { display: inline-block; position: relative; }
-/* The illustrated O and the ’S appear after the moving letters land. */
-.targetTick { visibility: visible; opacity: 0; }
-.targetSeed {
-  position: absolute; left: 50%; top: 50%; width: 1em; max-width: none; height: auto;
-  visibility: visible; opacity: 0; pointer-events: none;
+.breakFrame {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: fill;
 }
-.targetLine {
-  max-width: 30em; font-size: clamp(1.125rem, .8rem + 1vw, 1.75rem); line-height: 1.1;
-  text-align: center; text-wrap: balance; color: var(--black); visibility: hidden;
+.breakOpening { opacity: 1; }
+.breakPiece {
+  background-repeat: no-repeat;
+  will-change: transform, opacity;
 }
 
 @media (max-width: 700px) {
-  .nameStage { min-height: 100svh; padding-block: 40px; }
-  .compositionPicture { width: calc(100% - 24px); }
-  .compositionArt { height: auto; max-height: 65svh; object-fit: contain; }
-  .sentence { font-size: 14vw; }
-  .sentenceRow[data-row="1"] { margin-block: .22em .42em; }
-  .targetWord { font-size: 13vw; }
-  .targetLine { max-width: 18em; padding-inline: 8px; font-size: clamp(.875rem, 3.5vw, 1.125rem); }
-}
-@media (prefers-reduced-motion: reduce) {
-  .nameStage { min-height: 0; }
-  .composition { display: none !important; }
-  .compositionArt { animation: none; }
-  .sentence { opacity: 1; will-change: auto; }
+  .breakCanvas { width: 126vw; }
 }
 
-/*
- * The line, the belief and the name run on as one, with no rounded corners or white gaps between
- * them: solid colours, edge to edge.
- */
-.belief { border-radius: 0; }
-.name { padding-top: 0; }
-.nameStage { border-radius: 0; }
+@media (prefers-reduced-motion: reduce) {
+  .nameStage { min-height: 60svh; padding-block-start: 0; }
+  .breakFrame:not(.breakFinal), .breakPiece { display: none !important; }
+  .breakFinal { opacity: 1 !important; visibility: visible !important; }
+}

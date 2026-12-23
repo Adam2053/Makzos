@@ -12,8 +12,12 @@
 .qty button:hover { background: var(--black); color: var(--white); }
 .qty button:focus-visible { outline: 3px solid var(--black); outline-offset: -3px; }
 .qty output { min-width: 26px; text-align: center; font-weight: 700; font-variant-numeric: tabular-nums; }
-.right { display: grid; justify-items: end; gap: 8px; }
+.right { display: grid; justify-items: end; gap: 5px; }
+.pricePair { display: inline-flex; align-items: baseline; justify-content: flex-end; gap: 9px; white-space: nowrap; }
 .price { font-weight: 800; font-variant-numeric: tabular-nums; }
+.was { color: var(--quiet); font-size: .8125rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.offerPrice { color: var(--black); font-size: 1.125rem; }
+.saved { color: var(--paprika-ink); font-size: .75rem; font-weight: 800; white-space: nowrap; }
 .remove { padding: 0; border: 0; background: none; color: var(--quiet); font-size: .8125rem; font-weight: 600; text-decoration: underline; text-underline-offset: .2em; }
 .remove:hover { color: var(--black); }
 .remove:focus-visible { outline: 3px solid var(--black); outline-offset: 2px; border-radius: 4px; }
@@ -27,6 +31,7 @@
 .lines[data-compact] .what strong { font-weight: 600; }
 .lines[data-compact] .what > span:not(.qty) { font-size: .75rem; }
 .lines[data-compact] .price { font-weight: 600; font-size: .875rem; }
+.lines[data-compact] .offerPrice { font-size: .875rem; }
 
 .totals { display: grid; gap: 10px; margin: 0; font-family: var(--font-text), sans-serif; font-size: .875rem; }
 .totals > div { display: flex; justify-content: space-between; gap: 16px; }
@@ -54,6 +59,10 @@
 .codeBtn:focus-visible { outline: 2px solid var(--black); outline-offset: 2px; }
 
 @media (max-width: 480px) {
-  .line { grid-template-columns: 56px minmax(0, 1fr) auto; gap: 12px; }
+  .line { grid-template-columns: 56px minmax(0, 1fr); align-items: start; gap: 12px; }
   .thumb { width: 56px; height: 64px; }
+  .right { grid-column: 2; justify-items: start; }
+  .pricePair { justify-content: flex-start; }
+  .lines[data-compact] .line { grid-template-columns: 56px minmax(0, 1fr) auto; }
+  .lines[data-compact] .right { grid-column: auto; justify-items: end; }
 }

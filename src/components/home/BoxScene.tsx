@@ -35,11 +35,13 @@ const ROW = 4;
 const STEP = PW + 0.35;
 /** The riser at the back the upper row stands on. */
 const RISE = 9, RISE_FRONT = 1;
+// Keep the pack wordmarks visible above the box lip and the row in front.
+const FRONT_LIFT = 5, BACK_LIFT = 10;
 const Z_FRONT = D / 2 - T - 1.9, Z_BACK = RISE_FRONT - 2.2;
 /** Where pick i stands (in the deck, whose origin is the box floor): 4 across, then 3 in the gaps above. */
 const slot = (i: number) => i < ROW
-  ? { x: (i - (ROW - 1) / 2) * STEP, y: 0, z: Z_FRONT }
-  : { x: (i - ROW - (ROW - 2) / 2) * STEP, y: RISE, z: Z_BACK };
+  ? { x: (i - (ROW - 1) / 2) * STEP, y: FRONT_LIFT, z: Z_FRONT }
+  : { x: (i - ROW - (ROW - 2) / 2) * STEP, y: RISE + BACK_LIFT, z: Z_BACK };
 
 type Built = {
   renderer: THREE.WebGLRenderer; scene: THREE.Scene; camera: THREE.PerspectiveCamera;

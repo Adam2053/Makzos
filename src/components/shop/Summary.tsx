@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { inr } from "@/lib/products";
 import { PackThumb } from "./Pack";
-import { describeLine, linePrice, useCart, type Line } from "@/lib/cart";
+import { describeLine, lineOffer, linePrice, useCart, type Line } from "@/lib/cart";
 import { DELIVERY, FREE_FROM, type DeliveryId, type Totals } from "@/lib/pricing";
 import forms from "./forms.module.css";
 import ui from "@/components/home/ui.module.css";
@@ -17,6 +17,7 @@ export function LineList({ lines, editable = false, compact = false }: { lines: 
     <ul className={styles.lines} data-compact={compact || undefined}>
       {lines.map((l) => {
         const d = describeLine(l);
+        const offer = editable ? lineOffer(l) : null;
         return (
           <li key={l.key} className={styles.line}>
             <span className={styles.thumb}>
@@ -35,7 +36,11 @@ export function LineList({ lines, editable = false, compact = false }: { lines: 
               )}
             </span>
             <span className={styles.right}>
-              <span className={styles.price}>{inr(linePrice(l))}</span>
+              {offer && <span className={styles.saved}>Save {offer.percent}%</span>}
+              <span className={styles.pricePair}>
+                {offer && <s className={styles.was}>{inr(offer.regular)}</s>}
+                <span className={`${styles.price} ${offer ? styles.offerPrice : ""}`}>{inr(linePrice(l))}</span>
+              </span>
               {editable && <button type="button" className={styles.remove} onClick={() => setQty(l.key, 0)}>Remove</button>}
             </span>
           </li>
@@ -46,12 +51,13 @@ export function LineList({ lines, editable = false, compact = false }: { lines: 
 }
 
 /** The money, line by line. `delivery` undefined means it isn't known yet. */
-export function TotalsTable({ saving, totals, coupon, method, estimate = false }: {
-  saving: number; totals: Totals; coupon?: string | null; method?: DeliveryId; estimate?: boolean;
+export function TotalsTable({ saving, bundleSaving = 0, totals, coupon, method, estimate = false }: {
+  saving: number; bundleSaving?: number; totals: Totals; coupon?: string | null; method?: DeliveryId; estimate?: boolean;
 }) {
   return (
     <dl className={styles.totals}>
-      <div><dt>Bags</dt><dd>{inr(totals.subtotal + saving)}</dd></div>
+      <div><dt>Bags</dt><dd>{inr(totals.subtotal + saving + bundleSaving)}</dd></div>
+      {bundleSaving > 0 && <div className={styles.good}><dt>Bundle offers</dt><dd>−{inr(bundleSaving)}</dd></div>}
       {saving > 0 && <div className={styles.good}><dt>Every 4 bags at the box price</dt><dd>−{inr(saving)}</dd></div>}
       {totals.discount > 0 && <div className={styles.good}><dt>Code {coupon}</dt><dd>−{inr(totals.discount)}</dd></div>}
       <div>

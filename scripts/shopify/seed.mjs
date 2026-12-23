@@ -5,7 +5,7 @@
  *
  *   shopify store auth --store <store>.myshopify.com \
  *     --scopes write_products,write_publications,write_discounts,write_shipping,read_locations,read_inventory,read_markets_home,read_orders
- *   node scripts/shopify/seed.mjs --store <store>.myshopify.com [--only defs,products,collection,publish,discounts,shipping]
+ *   node scripts/shopify/seed.mjs --store <store>.myshopify.com [--only defs,products,collection,publish,discounts,gift,shipping]
  *
  * Product copy comes straight from src/lib/products.ts (Node strips its types on import).
  * Prices are the placeholders from that file: change them in Shopify admin once approved.
@@ -26,6 +26,7 @@ if (!STORE) throw new Error("Pass --store <store>.myshopify.com");
 const step = (name) => !ONLY || ONLY.includes(name);
 
 const NS = "makzos";
+const FREE_BAG_CODE = "BOXGIFT"; // Matches src/lib/pricing.ts.
 
 /** Runs one Admin GraphQL operation through `shopify store execute` and returns its data. */
 function gql(query, variables, { mutation = false } = {}) {
@@ -72,9 +73,10 @@ const LOOKUP = `query Lookup($handles: String!) {
   locations(first: 5) { nodes { id name } }
   deliveryProfiles(first: 5) { nodes { id name default profileLocationGroups { locationGroup { id } locationGroupZones(first: 20) { nodes { zone { id name countries { code { countryCode } } } methodDefinitions(first: 10) { nodes { id name } } } } } } }
   collectionByIdentifier(identifier: { handle: "all-flavours" }) { id }
-  products(first: 20, query: $handles) { nodes { id handle } }
+  products(first: 20, query: $handles) { nodes { id handle variants(first: 10) { nodes { id sku } } } }
   a: codeDiscountNodeByCode(code: "FIRSTCRUNCH") { id }
   b: codeDiscountNodeByCode(code: "BOXOFF50") { id }
+  gift: codeDiscountNodeByCode(code: "${FREE_BAG_CODE}") { id }
 }`;
 const lookup = () => gql(LOOKUP, { handles: handles.map((h) => `handle:${h}`).join(" OR ") });
 
@@ -261,6 +263,40 @@ if (step("discounts")) {
   for (const c of codes) {
     if (c.exists) console.log(`  · ${c.input.code} exists`);
     else check(c.input.code, gql(DISCOUNT, { basicCodeDiscount: c.input }, { mutation: true }).discountCodeBasicCreate);
+  }
+}
+
+const GIFT_DISCOUNT = `mutation GiftDiscount($input: DiscountCodeBxgyInput!) {
+  discountCodeBxgyCreate(bxgyCodeDiscount: $input) {
+    codeDiscountNode { id }
+    userErrors { field message code }
+  }
+}`;
+if (step("gift")) {
+  if (state.gift) console.log(`  · ${FREE_BAG_CODE} exists`);
+  else {
+    const boxes = state.products.nodes.find((product) => product.handle === "build-a-box")?.variants.nodes.map(({ id }) => id) ?? [];
+    const singles = state.products.nodes.filter((product) => FLAVOURS.some(({ slug }) => slug === product.handle))
+      .flatMap((product) => product.variants.nodes.filter(({ sku }) => sku?.endsWith("-1")).map(({ id }) => id));
+    if (!boxes.length || !singles.length) throw new Error(`Seed box and single-bag variants before creating ${FREE_BAG_CODE}.`);
+    const input = {
+      title: `Buy ${BOX_SIZE}, get one bag free`,
+      code: FREE_BAG_CODE,
+      startsAt: new Date().toISOString(),
+      context: { all: "ALL" },
+      usesPerOrderLimit: 1,
+      customerBuys: {
+        items: { products: { productVariantsToAdd: boxes } },
+        value: { quantity: "1" },
+        isOneTimePurchase: true,
+        isSubscription: false,
+      },
+      customerGets: {
+        items: { products: { productVariantsToAdd: singles } },
+        value: { discountOnQuantity: { effect: { percentage: 1 }, quantity: "1" } },
+      },
+    };
+    if (!check(FREE_BAG_CODE, gql(GIFT_DISCOUNT, { input }, { mutation: true }).discountCodeBxgyCreate)) process.exitCode = 1;
   }
 }
 

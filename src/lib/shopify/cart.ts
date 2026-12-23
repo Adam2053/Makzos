@@ -1,7 +1,9 @@
 import "server-only";
-import { BOX_SIZE, byId } from "../products";
+import { BOX_SIZE, byId, findFlavour } from "../products";
 import type { Line } from "../cart";
+import { bagsUntilGift, isLooseBag } from "../cart-offers";
 import { money, type Catalog, type Quote } from "../commerce";
+import { FREE_BAG_CODE } from "../pricing";
 import { ShopifyError, assertNoUserErrors, shopify } from "./config";
 import { storefront } from "./storefront";
 
@@ -10,7 +12,12 @@ const CART_FIELDS = /* GraphQL */ `
     id checkoutUrl totalQuantity
     cost { subtotalAmount { amount } totalAmount { amount } }
     discountCodes { code applicable }
-    lines(first: 100) { nodes { id quantity discountAllocations(lineLevelOnly: false) { discountedAmount { amount } } cost { subtotalAmount { amount } } } }
+    lines(first: 100) { nodes {
+      id quantity
+      attributes { key value }
+      discountAllocations(lineLevelOnly: false) { discountedAmount { amount } ... on CartCodeDiscountAllocation { code } }
+      cost { subtotalAmount { amount } }
+    } }
   }
 `;
 
@@ -41,15 +48,17 @@ const BUYER = /* GraphQL */ `
   }
 `;
 
-type CartLineInput = { merchandiseId: string; quantity: number; sellingPlanId?: string; attributes?: { key: string; value: string }[] };
+type Attribute = { key: string; value: string };
+type CartLineInput = { merchandiseId: string; quantity: number; sellingPlanId?: string; attributes?: Attribute[] };
 type Money = { amount: string };
 type CartData = {
   id: string; checkoutUrl: string; totalQuantity: number;
   cost: { subtotalAmount: Money; totalAmount: Money };
   discountCodes: { code: string; applicable: boolean }[];
-  lines: { nodes: { id: string; quantity: number; discountAllocations: { discountedAmount: Money }[]; cost: { subtotalAmount: Money } }[] };
+  lines: { nodes: { attributes: Attribute[]; discountAllocations: { discountedAmount: Money; code?: string }[]; cost: { subtotalAmount: Money } }[] };
 };
 type Payload = { cart: CartData | null; userErrors: { field?: string[] | null; message: string; code?: string }[] };
+const GIFT_ATTRIBUTE = "_makzos_free_bag";
 
 /** Box contents ride on the line as properties, so they print on the order and the packing slip. */
 function boxAttributes(ids: string[], note?: string) {
@@ -74,7 +83,7 @@ export function toCartLines(lines: Line[], catalog: Catalog): CartLineInput[] {
   };
 
   // Loose bags, one entry per bag, in the order they were added.
-  const loose = lines.flatMap((l) => (l.kind === "bag" && (l.size ?? 1) === 1 && !l.every ? Array<string>(l.qty).fill(l.id) : []));
+  const loose = lines.flatMap((l) => (l.kind === "bag" && isLooseBag(l) ? Array<string>(l.qty).fill(l.id) : []));
   const boxed = loose.length - (loose.length % BOX_SIZE);
   for (let i = 0; i < boxed; i += BOX_SIZE) {
     const box = catalog.box[BOX_SIZE];
@@ -90,7 +99,7 @@ export function toCartLines(lines: Line[], catalog: Catalog): CartLineInput[] {
 
   for (const l of lines) {
     if (l.kind === "bag") {
-      if ((l.size ?? 1) === 1 && !l.every) continue; // Already placed above.
+      if (isLooseBag(l)) continue; // Already placed above.
       const f = catalog.flavours[l.id];
       const v = l.size === 3 ? f?.multi : f?.single;
       if (!v) throw missing(byId(l.id).name);
@@ -104,14 +113,26 @@ export function toCartLines(lines: Line[], catalog: Catalog): CartLineInput[] {
   return out;
 }
 
-function quoteOf(cart: CartData, code?: string): Quote {
+function quoteOf(cart: CartData, code?: string, giftId?: string): Quote {
   const subtotal = cart.lines.nodes.reduce((n, l) => n + money(l.cost.subtotalAmount), 0);
   const discount = cart.lines.nodes.reduce((n, l) => n + l.discountAllocations.reduce((m, d) => m + money(d.discountedAmount), 0), 0);
   const hit = code ? cart.discountCodes.find((c) => c.code.toUpperCase() === code.toUpperCase()) : undefined;
+  const gift = giftId && cart.lines.nodes.find((line) => line.attributes.some((a) => a.key === GIFT_ATTRIBUTE && a.value === giftId));
+  const giftPrice = gift ? money(gift.cost.subtotalAmount) : 0;
+  if (giftId) {
+    // Shopify may put the credit on another eligible single bag. Check that the code still covers the gift's full value.
+    const credit = cart.lines.nodes.flatMap((line) => line.discountAllocations)
+      .filter((allocation) => allocation.code?.toUpperCase() === FREE_BAG_CODE)
+      .reduce((sum, allocation) => sum + money(allocation.discountedAmount), 0);
+    if (!gift || !hit?.applicable || credit <= 0 || Math.round(credit * 100) < Math.round(giftPrice * 100)) {
+      throw new ShopifyError("The free bag offer couldn’t be applied. Remove the reward or choose another flavour.");
+    }
+  }
   return {
     subtotal,
     discount,
     total: money(cart.cost.totalAmount),
+    ...(gift ? { giftPrice } : {}),
     ...(code ? { code: { code: code.toUpperCase(), applicable: hit?.applicable ?? false } } : {}),
   };
 }
@@ -122,11 +143,19 @@ export type SyncedCart = { id: string; checkoutUrl: string; quote: Quote };
  * Makes the Shopify cart match the bag: the same cart is reused while it lives (so Shopify sees
  * one cart per shopper, not one per click), and a new one is made when it's gone or completed.
  */
-export async function syncCart({ cartId, lines, catalog, code, note = "" }: {
-  cartId?: string; lines: Line[]; catalog: Catalog; code?: string; note?: string;
+export async function syncCart({ cartId, lines, catalog, code, giftId, note = "" }: {
+  cartId?: string; lines: Line[]; catalog: Catalog; code?: string; giftId?: string; note?: string;
 }): Promise<SyncedCart> {
   const cartLines = toCartLines(lines, catalog);
   const codes = code ? [code.trim().toUpperCase()] : [];
+  if (giftId || codes.includes(FREE_BAG_CODE)) {
+    if (!giftId || !codes.includes(FREE_BAG_CODE) || bagsUntilGift(lines) > 0) {
+      throw new ShopifyError("Claim your free bag from the cart after adding a qualifying box.");
+    }
+    const variant = findFlavour(giftId) && catalog.flavours[giftId]?.single;
+    if (!variant?.available) throw new ShopifyError("This free bag flavour is sold out. Choose another flavour in your cart.");
+    cartLines.push({ merchandiseId: variant.id, quantity: 1, attributes: [{ key: GIFT_ATTRIBUTE, value: giftId }] });
+  }
   const attributes = [{ key: "Source", value: "makzos.com" }];
 
   type Existing = { lines: { nodes: { id: string }[] } } | null;
@@ -149,7 +178,7 @@ export async function syncCart({ cartId, lines, catalog, code, note = "" }: {
   }
   assertNoUserErrors("Cart", payload);
   if (!payload.cart) throw new ShopifyError("Shopify didn't return a cart.");
-  return { id: payload.cart.id, checkoutUrl: payload.cart.checkoutUrl, quote: quoteOf(payload.cart, code) };
+  return { id: payload.cart.id, checkoutUrl: payload.cart.checkoutUrl, quote: quoteOf(payload.cart, code, giftId) };
 }
 
 /**

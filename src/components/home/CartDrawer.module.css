@@ -16,7 +16,8 @@
 .empty { display: grid; gap: 20px; justify-items: start; padding: 24px 28px; font-size: 1.0625rem; line-height: 1.5; }
 .emptySeed { width: 96px; height: auto; }
 
-.lines { flex: 1; overflow-y: auto; padding: 4px 20px; display: grid; align-content: start; gap: 10px; }
+.body { flex: 1; overflow-y: auto; display: grid; align-content: start; gap: 14px; padding: 4px 20px; }
+.lines { display: grid; gap: 10px; }
 .line { display: grid; grid-template-columns: 56px minmax(0, 1fr) auto; grid-template-areas: "thumb what what" "thumb qty price"; gap: 8px 14px; padding: 12px; border-radius: 20px; background: var(--mist); }
 .thumb { grid-area: thumb; display: grid; place-items: center; width: 56px; height: 62px; border-radius: 14px; background: var(--white); align-self: center; }
 .what { grid-area: what; display: grid; gap: 2px; font-size: .9375rem; line-height: 1.35; }
@@ -26,13 +27,16 @@
 .qty button:hover { background: var(--black); color: var(--white); }
 .qty button:focus-visible { outline: 3px solid var(--black); outline-offset: -3px; }
 .qty output { min-width: 24px; text-align: center; font-weight: 600; font-variant-numeric: tabular-nums; }
-.linePrice { grid-area: price; align-self: center; font-weight: 700; font-variant-numeric: tabular-nums; }
+.linePrice { grid-area: price; align-self: center; display: grid; justify-items: end; gap: 3px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.pricePair { display: inline-flex; align-items: baseline; justify-content: flex-end; gap: 7px; white-space: nowrap; }
+.was { color: var(--quiet); font-size: .75rem; font-weight: 600; }
+.linePrice strong { font-size: .9375rem; }
+.saved { color: var(--paprika-ink); font-size: .6875rem; font-weight: 800; white-space: nowrap; }
 
 .foot { padding: 20px 28px 28px; }
 .saving { display: flex; justify-content: space-between; margin-bottom: 12px; font-size: .9375rem; font-weight: 600; color: var(--quiet); }
 .subtotal { display: flex; justify-content: space-between; font-family: var(--font-display), sans-serif; font-weight: 700; font-size: 1.75rem; text-transform: lowercase; line-height: 1; }
-.note { margin: 8px 0 16px; font-size: .875rem; color: var(--quiet); }
-.checkout { width: 100%; }
+.checkout { width: 100%; margin-top: 16px; }
 .full { display: block; width: fit-content; margin: 14px auto 0; font-size: .9375rem; }
 .what a { text-decoration: none; }
 .what a:hover { text-decoration: underline; text-underline-offset: .2em; }

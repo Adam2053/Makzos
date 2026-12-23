@@ -1,4 +1,4 @@
-import { BOX_MAX, BOX_SIZE, FEATURED, FLAVOURS } from "./products";
+import { BOX_SIZE, FEATURED, FLAVOURS } from "./products";
 
 /**
  * Ready-made boxes, for people who'd rather not choose. Shown as the homepage's bundles, as the
@@ -10,6 +10,6 @@ export type Bundle = { id: string; name: string; dek: string; ids: () => string[
 export const BUNDLES: Bundle[] = [
   { id: "first", name: "The first four", dek: "Where everyone starts.", ids: () => FEATURED.map((f) => f.id), size: BOX_SIZE },
   { id: "spicy", name: "The spicy side", dek: "Pepper, chilli and a tadka.", ids: () => ["rasam", "chettinadu", "thai-chilli", "curry-leaves"], size: BOX_SIZE },
-  { id: "all", name: "One of everything", dek: "The whole range, the best price a bag.", ids: () => FLAVOURS.map((f) => f.id), size: BOX_MAX },
+  { id: "all", name: "One of everything", dek: "The whole range, the best price a bag.", ids: () => FLAVOURS.map((f) => f.id), size: FLAVOURS.length },
   { id: "surprise", name: "Surprise me", dek: "Four we pick. No peeking.", ids: () => [...FLAVOURS].sort(() => Math.random() - 0.5).slice(0, BOX_SIZE).map((f) => f.id), size: BOX_SIZE, mystery: true },
 ];

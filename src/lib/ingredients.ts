@@ -56,11 +56,16 @@ export const PIECES: Record<string, [Piece, Piece]> = {
 
 export const pieces = (id: string): Piece[] => PIECES[id] ?? [seed];
 
-/*
- * The makhana that float out of a pack with its own hover shot (every flavour's pack, open and
- * empty): single drawn makhana from mockup_hover/, via scripts/prep-hover.mjs.
- */
-const SEEDS = [photo("makhana-seam", 320, 305), photo("makhana-round", 320, 318), photo("makhana-round-2", 318, 320)];
+/** Flavour cutouts from scripts/prep-hover-makhana.mjs, numbered in their source folders. */
+const HOVER_MAKHANA: Record<string, { folder: string; count: number; offset?: number }> = {
+  rasam: { folder: "rasam-sweet-tamarind", count: 10 },
+  "sweet-tamarind": { folder: "rasam-sweet-tamarind", count: 10, offset: 1 },
+  "mac-cheese": { folder: "mac-cheese", count: 9 },
+  "curry-leaves": { folder: "curry-leaves", count: 8 },
+  chettinadu: { folder: "chettinadu", count: 9 },
+  "thai-chilli": { folder: "thai-chilli", count: 9 },
+};
+const DEFAULT_HOVER_MAKHANA = [photo("makhana-seam", 320, 305), photo("makhana-round", 320, 318), photo("makhana-round-2", 318, 320)];
 
 /*
  * The front lip of the open pack, on the card: the top edge of the coloured band across the front
@@ -118,20 +123,26 @@ function rng(id: string) {
 
 /**
  * The makhana for a card with a hover shot, coming up out of the empty pack's mouth one by one.
- * Which drawing goes where, its size, angle, a little of its spot and how it floats are picked at
- * random, seeded by the flavour, so no two seeds move in step and no two flavours scatter alike.
+ * Size, angle, a little of its spot and how it floats are picked at random, seeded by the flavour,
+ * so no two pieces move in step and no two flavours scatter alike.
  */
 export function floaters(id: string): Piece[] {
   const r = rng(id);
+  const cutouts = HOVER_MAKHANA[id];
   const between = (lo: number, hi: number) => Math.round((lo + (hi - lo) * r()) * 100) / 100;
   const round = (n: number) => Math.round(n * 100) / 100;
-  return SLOTS.map((s): Piece => {
+  return SLOTS.map((s, i): Piece => {
     const lip = lipAt(s.u + between(-.03, .03));
     const d = s.d + (s.inner ? between(-.5, .5) : between(-1, 1));
     // The outer ones drift up and a little sideways, turning; the inner ones hold still.
     const amp = between(1.8, 3.2), side = between(-1.2, 1.2);
+    // Keep the artwork draw in the sequence so each slot retains its motion and size.
+    const fallback = DEFAULT_HOVER_MAKHANA[Math.floor(r() * DEFAULT_HOVER_MAKHANA.length)];
+    const image = cutouts
+      ? photo(`hover-makhana/${cutouts.folder}/${(i + (cutouts.offset ?? 0)) % cutouts.count + 1}`, 240, 240)
+      : fallback;
     return {
-      ...SEEDS[Math.floor(r() * SEEDS.length)],
+      ...image,
       x: round(lip.x + d * lip.ox), y: round(lip.y + d * lip.oy), w: Math.round(s.w * between(.9, 1.1) * 10) / 10, r: between(-40, 40),
       burst: {
         x0: round(lip.x - TUCK * lip.ox), y0: round(lip.y - TUCK * lip.oy),

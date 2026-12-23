@@ -53,8 +53,11 @@
  * No 3D, no tilt, no spring: only translate, scale and opacity, so nothing swings sideways.
  */
 .item { position: relative; display: block; aspect-ratio: 3 / 4.25; border-radius: 28px; background: var(--white); box-shadow: 0 1px 0 rgb(0 0 0 / .04); --glide: cubic-bezier(.4, 0, .2, 1); --open: .6s; }
+/* Reserve room for the pack, then let the details grow with wrapping text. */
+.productCard { --panel-inset: 12px; display: flex; flex-direction: column; justify-content: flex-end; padding-block-start: 94%; min-width: 0; }
 /* A size container, so the pieces can be placed in cqw (hundredths of the card's width). */
 .shot { position: absolute; inset: 0; display: block; container-type: size; }
+.productCard .shot { bottom: auto; aspect-ratio: 3 / 4.25; }
 /* The pack and its pieces move up as one. */
 .stagePack {
   --lift: 0%;
@@ -152,9 +155,13 @@
 .item[data-swap]:is(:not([data-tap]):is(:hover, :focus-within, [data-in]), [data-active]) .stagePack .pack { opacity: 0; rotate: calc(var(--st, 0deg) + var(--sr, 0deg)); }
 .item[data-swap]:is(:not([data-tap]):is(:hover, :focus-within, [data-in]), [data-active]) .swap { opacity: 1; rotate: var(--sr, 0deg); }
 
-/* The panel at the bottom: name and price, then Add to cart over Buy now. */
+/* The panel at the bottom holds the product details and purchase buttons. */
 .panel { position: absolute; left: 12px; right: 12px; bottom: 12px; z-index: 2; display: grid; gap: 10px; transition: transform var(--open) var(--glide), opacity .15s ease-out; }
+.productCard .panel { position: relative; inset: auto; margin: 0 var(--panel-inset) var(--panel-inset); }
 .meta { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding-inline: 6px; }
+.productTitle { min-width: 0; overflow-wrap: anywhere; }
+/* Moreganic comes in one weight. A fine stroke in the card color softens the small label. */
+.productType { margin-top: 6px; color: var(--quiet); font-size: .75rem; line-height: 1.25; -webkit-text-stroke: .025em var(--white); }
 .name { font-size: clamp(1.375rem, 1.1rem + .7vw, 1.875rem); letter-spacing: .02em; line-height: 1.02; }
 .name a { text-decoration: none; border-radius: 4px; background: linear-gradient(var(--paprika) 0 0) left bottom / 0 3px no-repeat; transition: background-size .25s; }
 .name a:hover { background-size: 100% 3px; }
@@ -163,18 +170,18 @@
 .actions { display: grid; gap: 8px; }
 
 /*
- * The open state: hovered, focused from the keyboard, or already in the bag; on a touch screen
- * ([data-tap]) only the card nearest the centre of the viewport ([data-active]).
+ * The open layout leaves room for the panel. Shop cards use it at rest, while other cards
+ * open on hover, keyboard focus, or when in the bag. On touch, the nearest card opens.
  */
-.item:is(:not([data-tap]):is(:hover, :focus-within, [data-in]), [data-active]) .stagePack { --lift: var(--sl, -30%); }
+.item:is(:not([data-tap]):is(:hover, :focus-within, [data-in]), [data-active], [data-show-actions]) .stagePack { --lift: var(--sl, -30%); }
 /* The pack keeps nearly its full size as it rises: only a slight step back. Its hover shot, if it has one, scales with it. */
-.item:is(:not([data-tap]):is(:hover, :focus-within, [data-in]), [data-active]) :is(.pack, .swap) { scale: var(--ss, .9); }
-.item:is(:not([data-tap]):is(:hover, :focus-within, [data-in]), [data-active]) .floor { translate: 0 30%; scale: .8; opacity: .55; }
+.item:is(:not([data-tap]):is(:hover, :focus-within, [data-in]), [data-active], [data-show-actions]) :is(.pack, .swap) { scale: var(--ss, .9); }
+.item:is(:not([data-tap]):is(:hover, :focus-within, [data-in]), [data-active], [data-show-actions]) .floor { translate: 0 30%; scale: .8; opacity: .55; }
 /* The pieces come in once the pack is on its way up. */
 .item:is(:not([data-tap]):is(:hover, :focus-within), [data-active]) .pop { translate: calc(-50% + var(--x) * var(--k)) calc(-50% + var(--y) * var(--k)); opacity: 1; transition-delay: .14s; }
-/* The panel waits below until the card opens: hovered, focused, in the bag, or (on touch) in front of you. */
+/* Shop cards show the panel at rest. Other cards reveal it when they open. */
 .panel { transform: translateY(24px); opacity: 0; pointer-events: none; }
-.item:is(:not([data-tap]):is(:hover, :focus-within, [data-in]), [data-active]) .panel { transform: none; opacity: 1; pointer-events: auto; }
+.item:is(:not([data-tap]):is(:hover, :focus-within, [data-in]), [data-active], [data-show-actions]) .panel { transform: none; opacity: 1; pointer-events: auto; }
 /* Opening: the panel waits until the pack has risen clear of it, so the words never show through the pack. Closing: it goes first. */
 .item:is(:not([data-tap]):is(:hover, :focus-within), [data-active]) .panel { transition: transform var(--open) var(--glide) .16s, opacity .35s var(--glide) .16s; }
 /*
@@ -182,8 +189,8 @@
  * back a touch more and the pieces sit a touch closer in. Keyed to the card's own width.
  */
 @container (max-width: 270px) {
-  .item:is(:not([data-tap]):is(:hover, :focus-within, [data-in]), [data-active]) .stagePack { --lift: calc(var(--sl, -30%) - 4%); }
-  .item:is(:not([data-tap]):is(:hover, :focus-within, [data-in]), [data-active]) :is(.pack, .swap) { scale: calc(var(--ss, .9) * .867); }
+  .item:is(:not([data-tap]):is(:hover, :focus-within, [data-in]), [data-active], [data-show-actions]) .stagePack { --lift: calc(var(--sl, -30%) - 4%); }
+  .item:is(:not([data-tap]):is(:hover, :focus-within, [data-in]), [data-active], [data-show-actions]) :is(.pack, .swap) { scale: calc(var(--ss, .9) * .867); }
   .pop { --k: .9; }
 }
 @media (prefers-reduced-motion: reduce) { .stagePack, .pack, .floor, .pop, .panel, .swap, .item[data-swap] .stagePack .pack { transition: none; } .pop > *, .pop[data-burst] > * { animation: none; } .pop[data-burst], .item:is(:not([data-tap]):is(:hover, :focus-within), [data-active]) .pop[data-burst] { transition: none; } }
@@ -236,21 +243,22 @@
 @media (max-width: 700px) {
   .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 56px 12px; padding-top: 48px; }
   .grid .item { border-radius: 22px; }
+  .grid .productCard { --panel-inset: 8px; padding-block-start: 83%; }
   /* Small cards: the pack lifts higher and smaller, so the panel has the lower half to itself. */
-  .grid .item:is(:not([data-tap]):is(:hover, :focus-within, [data-in]), [data-active]) .stagePack { --lift: calc(var(--sl, -30%) - 6%); }
-  .grid .item:is(:not([data-tap]):is(:hover, :focus-within, [data-in]), [data-active]) :is(.pack, .swap) { scale: calc(var(--ss, .9) * .78); }
+  .grid .item:is(:not([data-tap]):is(:hover, :focus-within, [data-in]), [data-active], [data-show-actions]) .stagePack { --lift: calc(var(--sl, -30%) - 6%); }
+  .grid .item:is(:not([data-tap]):is(:hover, :focus-within, [data-in]), [data-active], [data-show-actions]) :is(.pack, .swap) { scale: calc(var(--ss, .9) * .78); }
   .grid .pop { --k: .8; }
   /*
    * A card with a hover shot rises a little higher here: the shot reaches lower than the pack
    * alone. Only a little, as the panel below is slim: the open pack and its makhana stay on the card.
    */
-  .grid .item[data-swap]:is(:not([data-tap]):is(:hover, :focus-within, [data-in]), [data-active]) .stagePack { --lift: calc(var(--sl, -30%) - 7%); }
-  /* A slim panel: the name over the price, two short buttons. */
-  .grid .panel { left: 8px; right: 8px; bottom: 8px; gap: 6px; }
+  .grid .item[data-swap]:is(:not([data-tap]):is(:hover, :focus-within, [data-in]), [data-active], [data-show-actions]) .stagePack { --lift: calc(var(--sl, -30%) - 7%); }
+  /* Stack the details and use shorter buttons on small cards. */
+  .grid .panel { gap: 6px; }
   .grid .actions { gap: 5px; }
   .grid .name { font-size: 1.0625rem; }
   .grid .price { font-size: 1rem; }
-  .grid .meta { flex-direction: column; gap: 0; padding-inline: 4px; }
+  .grid .meta { flex-direction: column; align-items: flex-start; gap: 0; padding-inline: 4px; }
   .grid .addBtn, .grid .stepper, .grid .nowBtn { height: 32px; font-size: .75rem; }
   .grid .addBtn, .grid .nowBtn { border-width: 1.5px; }
   .grid .stepper button { width: 28px; height: 28px; font-size: 1.0625rem; }

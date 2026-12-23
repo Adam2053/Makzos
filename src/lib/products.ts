@@ -48,13 +48,14 @@ export type Flavour = {
 };
 
 /*
- * Every flavour's card hover: its pack, open and empty, leaning 18.25° (makzosassets/all hover
- * packet/, via scripts/prep-hover-packs.mjs). The six renders share one camera, so one set of
+ * Every flavour's card hover: its pack, open and empty, leaning 18.25° (makzosassets/updated_mockups/,
+ * via scripts/prep-hover-packs.mjs). The six renders share one camera, so one set of
  * numbers places them all: sized and placed so the shot's MAKZO'S lands on the real pack's, and the
  * pack tips over into it. The makhana float out of its mouth as separate pieces (lib/ingredients).
  * It rises a little less than the default, so the makhana have room above it.
  */
-const openShot = (id: string) => ({ src: `/brand/scenes/open/${id}.webp`, width: 625, height: 760, w: 92.6, dx: -1.56, dy: 2.73, tilt: 18.25, lift: -23 });
+// Bump the version when the renders change to refresh the optimized images.
+const openShot = (id: string) => ({ src: `/brand/scenes/open/${id}-v2.webp`, width: 625, height: 760, w: 92.6, dx: -1.56, dy: 2.73, tilt: 18.25, lift: -23 });
 
 export const FLAVOURS: Flavour[] = [
   {

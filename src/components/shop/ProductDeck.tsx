@@ -127,23 +127,23 @@ export function ProductDeck({ id }: { id: string }) {
       if (focused >= 0) putBack(focused);
       focused = i;
       const card = cards[i];
-      const { cw } = geo(), ch = cw * 1.4;
+      const cw = deck.offsetWidth, ch = deck.offsetHeight;
       const W = stage.clientWidth, H = stage.clientHeight;
-      // As large as the stage allows (larger on a phone, where the cards are small). The card
-      // scales about its low pivot, so `y` puts it back where it was, then a touch higher.
-      const s = W < 600
-        ? Math.max(1, Math.min(1.45, (W * 0.86) / cw, (H * 0.92) / ch))
-        : Math.max(1, Math.min(1.25, (H * 0.9) / ch));
-      const y = ch * (s - 1) - ch * 0.04;
+      const inset = 12;
+      const scale = Math.min(W < 600 ? 1.45 : 1.25, (W * 0.86) / cw, (H - 2 * inset) / ch);
+      // Centre the card in the stage. Scaling about its low pivot moves the centre up.
+      const y = (H - ch) / 2 - table.offsetTop + ch * (scale - 1);
       card.dataset.focus = ""; el.dataset.focus = "";
       stop(i);
-      if (still()) { gsap.set(card, { x: 0, y, rotation: 0, scale: s }); return; }
+      if (still()) { gsap.set(card, { x: 0, y, rotation: 0, scale }); return; }
       // Pulled up out of the hand, tipped back as a held card is, then brought forward and squared up.
+      const headroom = card.getBoundingClientRect().top - stage.getBoundingClientRect().top;
+      const lift = gsap.utils.clamp(0, ch * 0.24, headroom - inset);
       own[i] = gsap.timeline({ onComplete: () => { gsap.set(lifts[i], { clearProps: "transform" }); } })
-        .to(card, { y: fan(i).y - ch * 0.24, duration: 0.2, ease: "power2.out" })
+        .to(card, { y: -lift, duration: 0.2, ease: "power2.out" })
         .to(lifts[i], { rotationX: 14, transformPerspective: 1200, duration: 0.2, ease: "power2.out" }, 0)
-        .to(card, { x: 0, y, rotation: 0, scale: s, duration: 0.6, ease: "back.out(1.5)" })
-        .to(lifts[i], { rotationX: 0, duration: 0.6, ease: "back.out(2)" }, "<");
+        .to(card, { x: 0, y, rotation: 0, scale, duration: 0.6, ease: "power3.out" })
+        .to(lifts[i], { rotationX: 0, duration: 0.6, ease: "power3.out" }, "<");
     });
 
     /** Scrolled back into the scene: drop any open card and hand the cards back to the timeline. */

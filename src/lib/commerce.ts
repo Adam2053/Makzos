@@ -22,6 +22,7 @@ export type Quote = {
   subtotal: number;
   discount: number;
   total: number;
+  giftPrice?: number;
   /** The code on the bag and whether Shopify accepted it for these lines. */
   code?: { code: string; applicable: boolean };
 };

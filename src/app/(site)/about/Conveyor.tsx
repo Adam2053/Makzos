@@ -9,13 +9,11 @@ import { FLAVOURS, productHref } from "@/lib/products";
 import { MOTION_OK, gsap } from "@/lib/motion";
 import ui from "@/components/home/ui.module.css";
 import styles from "./conveyor.module.css";
-import { INGREDIENTS } from "./ingredientProfiles";
 
 /**
  * The line, in real 3D (three.js): a steel conveyor loop in three-quarter perspective, toy-factory
- * style. The supplied ingredient renders ride as shaped 3D reliefs on the slats, then come out
- * of the roaster as flavour packs on ceramic plates. Off the right edge, they swap back to
- * ingredients, so the loop runs forever.
+ * style. The supplied plated dishes ride on the slats, then come out of the roaster as flavour
+ * packs on ceramic plates. Off the right edge, they swap back to dishes, so the loop runs forever.
  *
  * The belt always runs slowly, at one steady pace. A tap opens the flavour.
  * Reduced motion gets the same scene, standing still.
@@ -79,7 +77,7 @@ function roundedRect(L: number, R: number, T: number, B: number, r: number, path
 const BW = 15;            // belt width
 const HOUSE = 3.2;        // the steel housing either side of the belt
 const BED = 3;            // housing height
-const SLAT_Y = BED + 0.3; // top of the slats, where ingredients and plates sit
+const SLAT_Y = BED + 0.3; // top of the slats, where the plates sit
 const SLAT = 2.5;         // slat pitch
 const PLATE_R = 6.4;
 const PITCH = 19;         // spacing between items, roughly
@@ -92,14 +90,22 @@ const mod = (a: number, n: number) => ((a % n) + n) % n;
 /** Moving forward from a to b, did we pass c? */
 const crossed = (a: number, b: number, c: number, n: number) => { const ab = mod(b - a, n), ac = mod(c - a, n); return ac > 0 && ac <= ab; };
 
-// The supplied transparent renders are the exact six ingredients used on the belt.
 const ING = "/brand/ingredients/";
+const DISH_IMAGE_WIDTH = 768;
+const DISH_IMAGE_HEIGHTS: Record<string, number> = {
+  rasam: 515,
+  "sweet-tamarind": 488,
+  "mac-cheese": 493,
+  "curry-leaves": 568,
+  chettinadu: 590,
+  "thai-chilli": 523,
+};
 
 // ---------------------------------------------------------------- the scene
 
 type Item = {
   s0: number; s: number; flavour: number; pack: boolean;
-  group: THREE.Group; content: THREE.Group; rim: THREE.Mesh; lift: number;
+  group: THREE.Group; content: THREE.Group; plate: THREE.Group; rim: THREE.Mesh; lift: number;
 };
 
 function build(host: HTMLElement) {
@@ -160,7 +166,7 @@ function build(host: HTMLElement) {
   const flat = (w: number, h: number) => keep(new THREE.PlaneGeometry(w, h).rotateX(-Math.PI / 2));
   const upright = (w: number, h: number) => keep(new THREE.PlaneGeometry(w, h));
 
-  // Ingredients and bags both ride on the ceramic plates.
+  // The packets ride on ceramic plates. The dish textures contain their own plates.
   const plateGeo = keep(new THREE.LatheGeometry([
     [0, 0], [4.4, 0], [4.9, 0.12], [5.7, 0.62], [6.3, 1.0], [PLATE_R, 0.96], [6.35, 0.86], [5.65, 0.5], [4.7, 0.3], [0, 0.3],
   ].map(([x, y]) => new THREE.Vector2(x, y)), 64));
@@ -170,35 +176,20 @@ function build(host: HTMLElement) {
     const o = new THREE.Mesh(g, m); o.position.set(x, y, z); o.castShadow = true; o.receiveShadow = true; return o;
   };
 
-  // The raised silhouette keeps depth and casts a shadow. Only its textured faces render,
-  // so the mesh does not add a dark outline around the supplied transparent pixels.
-  const ingredientGeos = FLAVOURS.map((f) => {
-    const asset = INGREDIENTS[f.id];
-    const edge = asset.edges, outline = new THREE.Shape();
-    edge.forEach(([left], i) => i ? outline.lineTo(left, i / (edge.length - 1)) : outline.moveTo(left, 0));
-    for (let i = edge.length - 1; i >= 0; i--) outline.lineTo(edge[i][1], i / (edge.length - 1));
-    outline.closePath();
-    const width = asset.width / asset.height < 1.3 ? 10.5 : 11.4;
-    const geo = new THREE.ExtrudeGeometry(outline, {
-      depth: 0.065, steps: 1, bevelEnabled: false, curveSegments: 1,
-    });
-    geo.scale(width, width * asset.height / asset.width, width);
-    geo.translate(-width / 2, 0, -width * 0.0325);
-    return keep(geo);
+  const dishes = FLAVOURS.map(({ id }) => {
+    // The camera foreshortens the belt's depth. Stretch the image along that axis and
+    // keep both dimensions within the packet plate's footprint.
+    const depthToWidth = (DISH_IMAGE_HEIGHTS[id] / DISH_IMAGE_WIDTH) * 1.55;
+    const width = (2 * PLATE_R) / Math.max(1, depthToWidth);
+    const geometry = flat(width, width * depthToWidth);
+    const material = keep(new THREE.MeshBasicMaterial({
+      map: tex(`/brand/conveyor/${id}-dish.webp`),
+      alphaTest: 0.2,
+      alphaToCoverage: true,
+      toneMapped: false,
+    }));
+    return { geometry, material };
   });
-  const ingredientMats = FLAVOURS.map((f) => {
-    const image = tex(INGREDIENTS[f.id].src);
-    return [
-      keep(new THREE.MeshBasicMaterial({ map: image, transparent: true, alphaTest: 0.12, side: THREE.DoubleSide })),
-      keep(new THREE.MeshBasicMaterial({ visible: false })),
-    ];
-  });
-  const ingredient = (flavour: number) => {
-    const o = mesh(ingredientGeos[flavour], ingredientMats[flavour]);
-    o.position.y = 0.32;
-    o.rotation.x = -0.28;
-    return o;
-  };
 
   // A few makhana still pop from the roaster vent as the bags come out.
   const makhanaGeo = keep(new THREE.SphereGeometry(1, 18, 12));
@@ -274,7 +265,6 @@ function build(host: HTMLElement) {
 
   const fill = (content: THREE.Group, flavour: number, pack: boolean) => {
     content.clear();
-    content.scale.setScalar(pack ? 1 : 0.96);
     if (pack) {
       // Lying on its back on the plate, art up, its top end towards the far side and propped a
       // touch so the face catches the camera. The puffed pouch keeps its depth: the back half
@@ -288,7 +278,10 @@ function build(host: HTMLElement) {
       bag.add(front, rear);
       content.add(bag);
     } else {
-      content.add(ingredient(flavour));
+      const { geometry, material } = dishes[flavour];
+      const dish = new THREE.Mesh(geometry, material);
+      dish.position.y = 0.04;
+      content.add(dish);
     }
   };
 
@@ -365,15 +358,18 @@ function build(host: HTMLElement) {
 
   const newItem = (s0: number, flavour: number, pack: boolean): Item => {
     const group = new THREE.Group();
-    const plate = mesh(plateGeo, ceramic);
+    const plate = new THREE.Group();
     const rim = mesh(rimGeo, rimMats[flavour], 0, 0.98, 0);
+    plate.add(mesh(plateGeo, ceramic), rim);
+    plate.visible = pack;
     const content = new THREE.Group();
-    group.add(plate, rim, content);
+    group.add(plate, content);
     fill(content, flavour, pack);
     scene.add(group);
-    return { s0, s: s0, flavour, pack, group, content, rim, lift: 0 };
+    return { s0, s: s0, flavour, pack, group, content, plate, rim, lift: 0 };
   };
   const restyle = (it: Item) => {
+    it.plate.visible = it.pack;
     it.rim.material = rimMats[it.flavour];
     fill(it.content, it.flavour, it.pack);
   };
@@ -520,11 +516,12 @@ export function Conveyor() {
           // Off the frame: this item takes the flavour after the item just ahead of it (higher
           // s0, wrapping), which went through here a moment ago. Neighbours never match.
           it.pack = false; it.flavour = mod(items[(i + 1) % items.length].flavour + 1, FLAVOURS.length); b.restyle(it);
+          if (hovered === it) hovered = null;
         }
         it.s = s;
         loop.at(s, at);
         it.group.position.set(at.x, SLAT_Y, at.z);
-        it.lift += ((it === hovered ? 2.4 : 0) - it.lift) * Math.min(1, dt * 10);
+        it.lift = it.pack ? THREE.MathUtils.lerp(it.lift, it === hovered ? 2.4 : 0, Math.min(1, dt * 10)) : 0;
         it.content.position.y = it.lift;
         // Bags rock gently on the belt, like they're riding it.
         it.content.rotation.z = it.pack ? Math.sin(clock * 3.2 + it.s0) * 0.02 : 0;
@@ -578,13 +575,13 @@ export function Conveyor() {
     gsap.ticker.add(tick);
 
 
-    // Both kinds lift on hover; only packs get a tooltip. Tapping either opens its flavour.
+    // Packets lift and show the flavour tooltip. Tapping either item opens its flavour.
     const ray = new THREE.Raycaster(), pt = new THREE.Vector2(), cv = b.renderer.domElement;
     const hit = (e: PointerEvent | MouseEvent) => {
       const r = cv.getBoundingClientRect();
       pt.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
       ray.setFromCamera(pt, b.camera);
-      const h = ray.intersectObjects(items.map((i) => i.group), true)[0];
+      const h = ray.intersectObjects(items.map((i) => i.pack ? i.group : i.content), true)[0];
       if (!h) return null;
       let object: THREE.Object3D | null = h.object;
       while (object) {
@@ -596,8 +593,9 @@ export function Conveyor() {
     };
     const move = (e: PointerEvent) => {
       if (e.pointerType === "touch") return;
-      hovered = hit(e);
-      cv.style.cursor = hovered ? "pointer" : "";
+      const item = hit(e);
+      hovered = item?.pack ? item : null;
+      cv.style.cursor = item ? "pointer" : "";
       syncTooltip();
     };
     const leave = () => { hovered = null; cv.style.cursor = ""; syncTooltip(); };
@@ -629,7 +627,7 @@ export function Conveyor() {
         </h1>
         <p className={styles.lede}>
           Every flavour starts with the dish it&rsquo;s built around: the pepper of a rasam, the curry leaves of a tadka,
-          the jaggery and tang of a tamarind chutney. Roasted with our makhana, seasoned, sealed. Tap an ingredient or bag to meet the flavour.
+          the jaggery and tang of a tamarind chutney. Roasted with our makhana, seasoned, sealed. Tap a dish or bag to meet the flavour.
         </p>
       </header>
       <div ref={tagRef} className={styles.tag} data-on={flavour ? "" : undefined} aria-hidden="true">

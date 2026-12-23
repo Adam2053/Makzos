@@ -2,7 +2,8 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode, type RefObject } from "react";
 import { BAG_PRICE, BOX_PRICE, BOX_SIZE, MULTI_PRICE, MULTI_SIZE, SUB_OFF, WEIGHT, boxPrice, byId, findFlavour, productHref, type Every } from "./products";
-import { COUPONS, type Coupon } from "./pricing";
+import { COUPONS, FREE_BAG_CODE, type Coupon } from "./pricing";
+import { bagsUntilGift, isLooseBag } from "./cart-offers";
 import type { Quote } from "./commerce";
 import { beginCheckout, checkCode, checkoutFinished, quoteBag } from "@/app/actions/cart";
 import { hydrated, persisted } from "./persist";
@@ -19,8 +20,6 @@ export type Line =
 
 export type AddOpts = { quiet?: boolean; size?: 1 | 3; every?: Every; qty?: number };
 
-/** A single, one-off bag: the only kind that counts toward "every four priced as a box". */
-const isLoose = (l: Line) => l.kind === "bag" && (l.size ?? 1) === 1 && !l.every;
 export const bagKey = (id: string, size: 1 | 3 = 1, every?: Every) => `${size === 3 ? "pack3" : "bag"}-${id}${every ? `-every${every}` : ""}`;
 
 type Cart = {
@@ -43,7 +42,7 @@ type Cart = {
   /** The code applied to the bag, carried from the bag page into checkout. */
   coupon: Coupon | null;
   /** Asks Shopify whether the code applies to this bag. Resolves to the reason it didn't, or null when it did. */
-  applyCoupon: (code: string) => Promise<string | null>;
+  applyCoupon: (code: string, giftId?: string) => Promise<string | null>;
   removeCoupon: () => void;
   /** False until the saved bag has been read back from the browser. */
   ready: boolean;
@@ -64,6 +63,16 @@ export function unitPrice(l: Line) {
   return l.every ? Math.round(base * (1 - SUB_OFF / 100)) : base;
 }
 export const linePrice = (l: Line) => unitPrice(l) * l.qty;
+
+/** The price of the bags in a box or multipack if bought one at a time. */
+export function lineOffer(l: Line) {
+  const bags = l.kind === "box" ? l.ids.length : l.size === MULTI_SIZE ? MULTI_SIZE : 0;
+  const regular = bags * BAG_PRICE * l.qty;
+  const saving = regular - linePrice(l);
+  return saving > 0 ? { regular, saving, percent: Math.round((saving / regular) * 100) } : null;
+}
+
+export const bundleSaving = (lines: Line[]) => lines.reduce((sum, line) => sum + (lineOffer(line)?.saving ?? 0), 0);
 
 /**
  * Sends a copy of whatever was clicked into the bag button, then bumps the
@@ -104,7 +113,11 @@ function fly(from: HTMLElement | null | undefined, to: HTMLElement | null) {
 export const bagStore = persisted<{ lines: Line[]; coupon: Coupon | null; pending?: boolean }>("makzos-bag", { lines: [], coupon: null });
 /** A bag saved before a flavour was taken off sale (e.g. Tiramisu) would otherwise crash the drawer. */
 const onSale = (l: Line) => (l.kind === "bag" ? [l.id] : l.ids).every((id) => findFlavour(id));
-const setLines = (fn: (ls: Line[]) => Line[]) => bagStore.set((b) => ({ ...b, lines: fn(b.lines) }));
+const setLines = (fn: (ls: Line[]) => Line[]) => bagStore.set((b) => {
+  const lines = fn(b.lines);
+  const coupon = b.coupon?.giftId && bagsUntilGift(lines.filter(onSale)) > 0 ? null : b.coupon;
+  return { ...b, lines, coupon };
+});
 const setCoupon = (coupon: Coupon | null) => bagStore.set((b) => ({ ...b, coupon }));
 
 export function CartProvider({ children }: { children: ReactNode }) {
@@ -153,7 +166,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
   const checkout = useCallback(async () => {
     const { lines: ls, coupon: c } = bagStore.get();
-    const r = await beginCheckout(ls.filter(onSale), c?.code);
+    const r = await beginCheckout(ls.filter(onSale), c?.code, c?.giftId);
     if (!r.ok) return r.message;
     bagStore.set((b) => ({ ...b, pending: true }));
     window.location.assign(r.data.url);
@@ -162,20 +175,25 @@ export function CartProvider({ children }: { children: ReactNode }) {
   const removeCoupon = useCallback(() => setCoupon(null), []);
 
   const value = useMemo<Cart>(() => {
-    const bags = lines.reduce((n, l) => n + (isLoose(l) ? l.qty : 0), 0);
+    const bags = lines.reduce((n, l) => n + (isLooseBag(l) ? l.qty : 0), 0);
     // Any four loose bags, whatever the flavours, cost the same as a box.
     const saving = Math.floor(bags / BOX_SIZE) * (BOX_SIZE * BAG_PRICE - BOX_PRICE);
     const subtotal = lines.reduce((n, l) => n + linePrice(l), 0) - saving;
-    const applyCoupon = async (code: string) => {
-      const r = await checkCode(lines, code);
+    const applyCoupon = async (code: string, giftId?: string) => {
+      const before = bagStore.get();
+      const r = await checkCode(before.lines.filter(onSale), code, giftId);
       if (!r.ok) return r.message;
+      const current = bagStore.get();
+      if (before.lines !== current.lines || before.coupon !== current.coupon) return "Your bag changed. Apply the offer again.";
       const c = code.trim().toUpperCase();
-      setCoupon(COUPONS.find((x) => x.code === c) ?? { code: c, label: "applied" });
+      setCoupon(c === FREE_BAG_CODE && giftId
+        ? { code: c, label: "Free bag", giftId }
+        : COUPONS.find((x) => x.code === c) ?? { code: c, label: "applied" });
       return null;
     };
     return {
       lines, bags, saving, subtotal,
-      count: lines.reduce((n, l) => n + l.qty, 0),
+      count: lines.reduce((n, l) => n + l.qty, 0) + (coupon?.giftId ? 1 : 0),
       open, setOpen, addBag, addBox, setQty, clear, coupon, applyCoupon, removeCoupon, ready, bagRef, checkout,
     };
   }, [lines, open, coupon, ready, addBag, addBox, setQty, clear, removeCoupon, checkout]);
@@ -196,25 +214,23 @@ export function useCart() {
  */
 export function useQuote() {
   const { lines, coupon, ready } = useCart();
-  const [quote, setQuote] = useState<{ key: string; q: Quote } | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const key = JSON.stringify([lines.map((l) => [l.key, l.qty]), coupon?.code ?? ""]);
+  const [result, setResult] = useState<{ key: string; quote: Quote | null; error: string | null } | null>(null);
+  const key = JSON.stringify([lines.map((l) => [l.key, l.qty]), coupon?.code, coupon?.giftId]);
 
   useEffect(() => {
     if (!ready || lines.length === 0) return;
     let live = true;
     const t = window.setTimeout(() => {
-      quoteBag(lines, coupon?.code).then((r) => {
+      quoteBag(lines, coupon?.code, coupon?.giftId).then((r) => {
         if (!live) return;
-        if (r.ok) { setQuote({ key, q: r.data }); setError(null); }
-        else setError(r.message);
+        setResult(r.ok ? { key, quote: r.data, error: null } : { key, quote: null, error: r.message });
       });
     }, 400);
     return () => { live = false; window.clearTimeout(t); };
   }, [key, ready]); // eslint-disable-line react-hooks/exhaustive-deps -- `key` stands for lines and code.
 
   // A quote for an older bag is worse than none: it would show last minute's total.
-  return { quote: quote?.key === key ? quote.q : null, error };
+  return result?.key === key ? result : { quote: null, error: null };
 }
 
 /** How a line reads anywhere it's listed: the bag, the bag page, checkout and orders. */

@@ -1,15 +1,13 @@
 .loading { display: flex; align-items: center; gap: 12px; padding-block: 120px; font-family: var(--font-text), sans-serif; font-weight: 600; color: var(--quiet); }
 .grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: 24px; row-gap: 32px; align-items: start; padding-bottom: clamp(64px, 8vw, 112px); font-family: var(--font-text), sans-serif; }
 .main { grid-column: 1 / 8; display: grid; gap: 16px; }
-.nudges { display: grid; gap: 8px; padding: 18px 22px; border-radius: 24px; border: 2px solid var(--black); font-size: .9375rem; font-weight: 600; line-height: 1.45; }
-.nudges p { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 8px; }
-.dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--paprika); translate: 0 -1px; }
-.meter { height: 8px; margin-top: 6px; border-radius: 999px; background: var(--mist); overflow: hidden; }
-.meter span { display: block; height: 100%; border-radius: inherit; background: var(--paprika); transition: width .4s cubic-bezier(.3, 1.2, .5, 1); }
+.error { font-size: .9375rem; font-weight: 600; line-height: 1.45; color: var(--paprika-ink); }
 .keep { justify-self: start; margin-top: 8px; font-size: .9375rem; }
 
 .side { grid-column: 9 / 13; position: sticky; top: calc(var(--header-h) + 20px); display: grid; gap: 20px; padding: clamp(22px, 2.4vw, 32px); border-radius: 32px; background: var(--mist); }
 .sideTitle { font-size: 2.25rem; }
+.savingsCallout { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 7px; margin: -4px 0 0; padding: 14px 16px; border-radius: 16px; background: var(--paprika); color: var(--black); font-size: .875rem; font-weight: 700; line-height: 1.35; }
+.savingsCallout strong { font-family: var(--font-display), sans-serif; font-size: 1.375rem; line-height: 1; font-variant-numeric: tabular-nums; }
 .go { width: 100%; }
 .pay { font-size: .8125rem; line-height: 1.5; color: var(--quiet); }
 
@@ -22,4 +20,3 @@
   .main, .side { grid-column: 1 / -1; }
   .side { position: static; }
 }
-@media (prefers-reduced-motion: reduce) { .meter span { transition: none; } }

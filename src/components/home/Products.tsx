@@ -30,6 +30,8 @@ type Props = {
   fade?: boolean;
   /** The page already has a banner saying it: keep the heading for screen readers only. */
   quietHead?: boolean;
+  /** Keep the card details and purchase controls visible at rest. */
+  alwaysShowActions?: boolean;
   /**
    * The bag pill pinned to the bottom of the screen. Off on the bag page itself; "wide" keeps it
    * off phones, for pages that already pin their own bar there (the product page's dock).
@@ -44,7 +46,7 @@ type Props = {
  * screen shows what it holds and takes you to it. The stepper is the feedback; the pill only
  * slides up once and then stays put.
  */
-export function Products({ layout = "grid", ids, title, as: Heading = "h2", children, fade, quietHead, pill = true }: Props) {
+export function Products({ layout = "grid", ids, title, as: Heading = "h2", children, fade, quietHead, alwaysShowActions, pill = true }: Props) {
   const { lines, bags, count, subtotal, addBag, setQty } = useCart();
   /** "Go to bag" stops at the checkpoint first, which shows the offers, then opens the bag. */
   const [checkpoint, setCheckpoint] = useState(false);
@@ -111,7 +113,7 @@ export function Products({ layout = "grid", ids, title, as: Heading = "h2", chil
    * The card: at rest it's only the pack, big. On hover (or keyboard focus) the pack glides up
    * past the card's top edge, the flavour's ingredient and a makhana drift in beside it, and
    * the name, price and the two calls rise from the bottom. On a touch screen the card in front
-   * of you opens the same way. Once it's in the bag the bottom half simply stays up.
+   * of you opens the same way. Shop cards keep the panel visible from the start.
    */
   const cards = flavours.map((f) => {
     const n = inBag(f.id);
@@ -119,8 +121,8 @@ export function Products({ layout = "grid", ids, title, as: Heading = "h2", chil
     // the others get the floating ingredients.
     const bits = f.hover ? floaters(f.id) : pieces(f.id);
     return (
-      <li key={f.id} className={styles.item} data-in={n > 0 || undefined} data-swap={f.hover ? "" : undefined}
-        data-tap={touch || undefined}
+      <li key={f.id} className={`${styles.item} ${styles.productCard}`} data-in={n > 0 || undefined} data-swap={f.hover ? "" : undefined}
+        data-tap={touch || undefined} data-show-actions={alwaysShowActions || undefined}
         style={f.hover ? ({ "--ss": f.hover.scale, "--sl": f.hover.lift === undefined ? undefined : `${f.hover.lift}%`, "--st": f.hover.tilt === undefined ? undefined : `${f.hover.tilt}deg`, "--sr": f.hover.lean === undefined ? undefined : `${f.hover.lean}deg`, "--sw": `${f.hover.w}cqw`, "--sx": `${f.hover.dx}cqw`, "--sy": `${f.hover.dy}cqw` } as React.CSSProperties) : undefined}>
         {/* The picture links too, but only the name is announced and tabbed to. */}
         <Link href={productHref(f.id)} className={styles.shot} tabIndex={-1} aria-hidden="true">
@@ -148,7 +150,10 @@ export function Products({ layout = "grid", ids, title, as: Heading = "h2", chil
         </Link>
         <div className={styles.panel}>
           <div className={styles.meta}>
-            <h3 className={`${ui.label} ${styles.name}`}><Link href={productHref(f.id)}>{f.name}</Link></h3>
+            <div className={styles.productTitle}>
+              <h3 className={`${ui.label} ${styles.name}`}><Link href={productHref(f.id)}>{f.name}</Link></h3>
+              <p className={`${ui.label} ${styles.productType}`}>Roasted makhana</p>
+            </div>
             <span className={styles.price}>{inr(BAG_PRICE)}</span>
           </div>
           {/* Two calls, one above the other: keep shopping, or go now. */}
